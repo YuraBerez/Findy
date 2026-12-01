@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   hostManifest,
   launcherFile,
@@ -8,11 +8,18 @@ import {
   type RegisterFs,
 } from '../../src/main/connector/register'
 import { browserFolders } from '../../src/main/connector/register/browsers'
+import { nodeRegisterFs, runReg } from '../../src/main/connector/register/fs'
 import {
   CHROMIUM_EXTENSION_ORIGIN,
   EXTENSION_HOST,
   FIREFOX_EXTENSION_ID,
 } from '../../src/shared/extension'
+
+const execFile = vi.hoisted(() => vi.fn())
+vi.mock('node:child_process', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('node:child_process')>()),
+  execFile,
+}))
 
 /** An in-memory file system that records every write */
 function memoryFs(
@@ -122,6 +129,44 @@ describe('browser folders (spec 019 FR-012)', () => {
     expect(browserFolders('freebsd', '/home/u')).toEqual([])
   })
 
+  it('gives each browser its kind, profile and hosts folder', () => {
+    const support = join('/Users/u', 'Library', 'Application Support')
+    const chromium = (name: string, profile: string[], hosts = profile) => ({
+      name,
+      kind: 'chromium',
+      profile: join(...profile),
+      hosts: join(...hosts, 'NativeMessagingHosts'),
+    })
+    expect(browserFolders('darwin', '/Users/u')).toEqual([
+      chromium('Chrome', [support, 'Google', 'Chrome']),
+      chromium('Opera', [support, 'com.operasoftware.Opera'], [support, 'Google', 'Chrome']),
+      chromium('Chromium', [support, 'Chromium']),
+      chromium('Edge', [support, 'Microsoft Edge']),
+      chromium('Brave', [support, 'BraveSoftware', 'Brave-Browser']),
+      chromium('Vivaldi', [support, 'Vivaldi']),
+      {
+        name: 'Firefox',
+        kind: 'firefox',
+        profile: join(support, 'Firefox'),
+        hosts: join(support, 'Mozilla', 'NativeMessagingHosts'),
+      },
+    ])
+    expect(browserFolders('linux', '/home/u', { XDG_CONFIG_HOME: '/cfg' })).toEqual([
+      chromium('Chrome', ['/cfg', 'google-chrome']),
+      chromium('Opera', ['/cfg', 'opera'], ['/cfg', 'google-chrome']),
+      chromium('Chromium', ['/cfg', 'chromium']),
+      chromium('Edge', ['/cfg', 'microsoft-edge']),
+      chromium('Brave', ['/cfg', 'BraveSoftware', 'Brave-Browser']),
+      chromium('Vivaldi', ['/cfg', 'vivaldi']),
+      {
+        name: 'Firefox',
+        kind: 'firefox',
+        profile: join('/home/u', '.mozilla'),
+        hosts: join('/home/u', '.mozilla', 'native-messaging-hosts'),
+      },
+    ])
+  })
+
   it('writes Opera into the folder of Chrome', () => {
     const [chrome, opera] = browserFolders('darwin', '/Users/u')
     expect(opera?.hosts).toBe(chrome?.hosts)
@@ -204,19 +249,28 @@ describe('register file system (spec 019 FR-011)', () => {
   it('writes, reads and makes the launcher runnable', async () => {
     const { mkdtempSync, rmSync, statSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
-    const { nodeRegisterFs } = await import('../../src/main/connector/register/fs')
     const dir = mkdtempSync(join(tmpdir(), 'findy-register-'))
     try {
-      const file = join(dir, 'a', 'b.sh')
+      const file = join(dir, 'a', 'b', 'c.sh')
       expect(nodeRegisterFs.readText(file)).toBeNull()
-      nodeRegisterFs.mkdir(join(dir, 'a'))
+      nodeRegisterFs.mkdir(join(dir, 'a', 'b'))
       nodeRegisterFs.writeText(file, 'x', 0o755)
-      nodeRegisterFs.writeText(join(dir, 'a', 'c.json'), 'y')
+      nodeRegisterFs.writeText(join(dir, 'a', 'b', 'd.json'), 'y')
       expect(nodeRegisterFs.readText(file)).toBe('x')
       expect(nodeRegisterFs.exists(file)).toBe(true)
       if (process.platform !== 'win32') expect(statSync(file).mode & 0o111).not.toBe(0)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('runs reg.exe without a window, and fails when it fails', async () => {
+    const args = ['add', 'HKCU\\Software\\x', '/f']
+    execFile.mockImplementationOnce((_file, _args, _options, done) => done(null))
+    await expect(runReg(args)).resolves.toBeUndefined()
+    expect(execFile).toHaveBeenCalledWith('reg', args, { windowsHide: true }, expect.any(Function))
+    const failure = new Error('access denied')
+    execFile.mockImplementationOnce((_file, _args, _options, done) => done(failure))
+    await expect(runReg(args)).rejects.toBe(failure)
   })
 })

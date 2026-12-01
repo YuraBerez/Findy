@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { HiddenStageError, NotFoundError, type Repository } from '../../src/main/db/repository'
-import { createTools, McpAccessDisabledError, type ToolDefinition } from '../../src/main/mcp/tools'
+import {
+  CHANNEL_NAMES,
+  createTools,
+  McpAccessDisabledError,
+  STAGE_NAMES,
+  type ToolDefinition,
+} from '../../src/main/mcp/tools'
+import { CURRENCIES, SOURCE_CHANNELS, WORK_FORMATS } from '../../src/domain/fields'
+import { LIMITS } from '../../src/domain/schema'
+import { STAGES } from '../../src/domain/stages'
 import { memoryRepository } from './helpers/db'
 
 let repo: Repository
@@ -35,12 +44,65 @@ describe('MCP tools (spec 004)', () => {
     expect(tools.get('add_application')!.annotations.readOnlyHint).toBeUndefined()
   })
 
+  it('annotates every tool by what it does (FR-004)', () => {
+    const annotations = Object.fromEntries(
+      [...tools].map(([name, tool]) => [name, tool.annotations]),
+    )
+    expect(annotations).toEqual({
+      list_stages: { readOnlyHint: true },
+      list_applications: { readOnlyHint: true },
+      get_application: { readOnlyHint: true },
+      add_application: {},
+      update_application: { idempotentHint: true },
+      move_application: { idempotentHint: true },
+      add_note: {},
+      delete_application: { destructiveHint: true, idempotentHint: true },
+    })
+  })
+
+  it('gives every tool its own title and the model every stage id (FR-002)', () => {
+    const titles = [...tools.values()].map((tool) => tool.title)
+    expect(titles.every((title) => title.trim().length > 0)).toBe(true)
+    expect(new Set(titles).size).toBe(titles.length)
+    const described = (tool: string, field?: string) => {
+      const { description, inputSchema } = tools.get(tool)!
+      return field ? (inputSchema[field] as z.ZodType).description! : description
+    }
+    for (const text of [
+      described('list_stages'),
+      described('list_applications', 'stage'),
+      described('add_application', 'stage'),
+      described('move_application', 'stage'),
+    ]) {
+      expect(text).toContain(STAGES.map((stage) => `${stage} (${STAGE_NAMES[stage]})`).join(', '))
+    }
+  })
+
+  it('names the allowed values of the extra fields for the model (spec 014 FR-044)', () => {
+    const shape = tools.get('add_application')!.inputSchema
+    const described = (field: string) => (shape[field] as z.ZodType).description!
+    expect(described('source')).toContain(
+      SOURCE_CHANNELS.map((id) => `"${CHANNEL_NAMES[id]}"`).join(', '),
+    )
+    expect(described('salary')).toContain(CURRENCIES.join(', '))
+    expect(described('workFormat')).toContain(WORK_FORMATS.join(', '))
+  })
+
+  it('names every stage and source channel for the model, each one differently', () => {
+    for (const names of [Object.values(STAGE_NAMES), Object.values(CHANNEL_NAMES)]) {
+      expect(names.every((name) => name.trim().length > 0)).toBe(true)
+      expect(new Set(names).size).toBe(names.length)
+    }
+    expect(Object.keys(STAGE_NAMES)).toEqual([...STAGES])
+  })
+
   it('every tool refuses while access is off (FR-005, US-1.2)', () => {
     // The gate comes before any work, whatever the (already validated) arguments are
     for (const [name, tool] of tools) {
       expect(() => tool.run({} as never), name).toThrow(McpAccessDisabledError)
     }
     expect(new McpAccessDisabledError().message).toMatch(/AI assistant access/)
+    expect(new McpAccessDisabledError().name).toBe('McpAccessDisabledError')
   })
 
   describe('with access on', () => {
@@ -93,6 +155,33 @@ describe('MCP tools (spec 004)', () => {
         }),
       ).toThrow()
       expect(() => call('update_application', { id, source: 'x'.repeat(61) })).toThrow()
+    })
+
+    it('spec 014 FR-044: knows the English channel names in any case; trims before the limit', () => {
+      const { id } = repo.createApplication({ title: 'Dev', company: 'Acme', url: null })
+      call('update_application', { id, source: 'recruiter CONTACTED me' })
+      expect(repo.getApplication(id).source).toEqual({ kind: 'channel', id: 'recruiter' })
+      call('update_application', { id, source: 'Company website' })
+      expect(repo.getApplication(id).source).toEqual({ kind: 'channel', id: 'company_site' })
+      const name = 'x'.repeat(LIMITS.siteName)
+      call('update_application', { id, source: `  ${name}  ` })
+      expect(repo.getApplication(id).source).toEqual({ kind: 'custom', name })
+    })
+
+    it('filters by stage and by text together', () => {
+      const add = (title: string, company: string) =>
+        repo.createApplication({ title, company, url: null }).id
+      const first = add('Dev', 'Acme')
+      const second = add('Dev', 'Globex')
+      add('QA', 'Acme')
+      repo.moveApplication(second, { stage: 'hr_interview', index: 0 })
+      const ids = (args: Record<string, unknown>) =>
+        (call('list_applications', args) as { applications: { id: string }[] }).applications.map(
+          (application) => application.id,
+        )
+      expect(ids({ stage: 'hr_interview' })).toEqual([second])
+      expect(ids({ stage: 'applied', query: 'dev' })).toEqual([first])
+      expect(ids({ query: 'dev' }).sort()).toEqual([first, second].sort())
     })
 
     it('adds, lists, gets, moves, updates, notes and deletes (US-2, US-3, US-5)', () => {
@@ -155,6 +244,11 @@ describe('MCP tools (spec 004)', () => {
       const tool = tools.get('add_application')!
       const schema = z.object(tool.inputSchema)
       expect(schema.safeParse({ title: '', company: 'x' }).success).toBe(false)
+      expect(schema.safeParse({ title: 'a', company: '  ' }).success).toBe(false)
+      expect(
+        schema.safeParse({ title: 'a', company: 'x'.repeat(LIMITS.company + 1) }).success,
+      ).toBe(false)
+      expect(schema.parse({ title: 'a', company: ' Acme ' }).company).toBe('Acme')
       expect(
         schema.safeParse({ title: 'a', company: 'b', url: 'javascript:alert(1)' }).success,
       ).toBe(false)

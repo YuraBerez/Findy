@@ -283,9 +283,16 @@ describe('charset (spec 009 edge cases)', () => {
     ['<meta charset="koi8-u">', 'koi8-u'],
     ["<meta charset='ISO-8859-5'>", 'iso-8859-5'],
     ['<meta http-equiv="Content-Type" content="text/html; charset=windows-1251">', 'windows-1251'],
+    ['<meta charset=KOI8-U>', 'koi8-u'],
+    ['<meta charset = "windows-1251">', 'windows-1251'],
+    ['<meta data-rh="true" charset="koi8-u">', 'koi8-u'],
     ['<p>nothing</p>', 'utf-8'],
   ])('reads %s', (head, charset) => {
     expect(charsetOf('text/html', bytes(head))).toBe(charset)
+  })
+
+  it('allows spaces around "=" in the Content-Type charset', () => {
+    expect(charsetOf('text/html; charset = KOI8-U', bytes('<p>nothing</p>'))).toBe('koi8-u')
   })
 
   it('decodes a windows-1251 page that names its charset', () => {

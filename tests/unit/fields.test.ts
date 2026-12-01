@@ -75,6 +75,9 @@ describe('salary (FR-001…FR-003)', () => {
     expect(SalarySchema.safeParse(salary(null, null)).success).toBe(false)
     expect(SalarySchema.safeParse({ ...salary(1, 2), currency: 'JPY' }).success).toBe(false)
     expect(SalarySchema.safeParse({ ...salary(1, 2), period: 'week' }).success).toBe(false)
+    expect(SalarySchema.safeParse(salary(5000, 4000)).error?.issues[0]?.message).toBe(
+      'invalid_salary',
+    )
   })
 })
 
@@ -140,6 +143,14 @@ describe('source as text (FR-042, MCP)', () => {
     expect(SourceSchema.safeParse({ kind: 'site', id: 'monster' }).success).toBe(false)
     expect(SourceSchema.safeParse({ kind: 'custom', name: '  ' }).success).toBe(false)
     expect(SourceSchema.safeParse({ kind: 'channel', id: 'friend' }).success).toBe(false)
+    expect(SourceSchema.parse({ kind: 'custom', name: ' Acme ' })).toEqual({
+      kind: 'custom',
+      name: 'Acme',
+    })
+    expect(SourceSchema.parse({ kind: 'channel', id: 'referral' })).toEqual({
+      kind: 'channel',
+      id: 'referral',
+    })
   })
 })
 

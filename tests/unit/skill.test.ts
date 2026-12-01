@@ -92,6 +92,128 @@ describe('skill archive (FR-010, FR-012)', () => {
   })
 })
 
+describe('zip headers (FR-012, PKWARE APPNOTE 4.3.7–4.3.16)', () => {
+  const VERSION = 20
+  const UTF8_NAMES = 0x0800
+  const DOS_DATE = (1 << 5) | 1 // 1 January 1980
+  const text = new TextEncoder().encode('abc')
+  const bytes = Buffer.from(
+    zip([
+      { path: 'тека/', data: new Uint8Array() },
+      { path: 'тека/a.txt', data: text },
+    ]),
+  )
+  const folderName = Buffer.byteLength('тека/')
+  const fileName = Buffer.byteLength('тека/a.txt')
+  const fileAt = 30 + folderName
+  const directoryAt = fileAt + 30 + fileName + text.length
+  const endAt = bytes.length - 22
+
+  /** The fields of a local header at `at` */
+  const local = (at: number) => ({
+    signature: bytes.readUInt32LE(at),
+    version: bytes.readUInt16LE(at + 4),
+    flags: bytes.readUInt16LE(at + 6),
+    method: bytes.readUInt16LE(at + 8),
+    time: bytes.readUInt16LE(at + 10),
+    date: bytes.readUInt16LE(at + 12),
+    crc: bytes.readUInt32LE(at + 14),
+    compressed: bytes.readUInt32LE(at + 18),
+    size: bytes.readUInt32LE(at + 22),
+    nameLength: bytes.readUInt16LE(at + 26),
+    extraLength: bytes.readUInt16LE(at + 28),
+  })
+
+  /** The fields of a central directory header at `at` */
+  const central = (at: number) => ({
+    signature: bytes.readUInt32LE(at),
+    madeBy: bytes.readUInt16LE(at + 4),
+    version: bytes.readUInt16LE(at + 6),
+    flags: bytes.readUInt16LE(at + 8),
+    method: bytes.readUInt16LE(at + 10),
+    time: bytes.readUInt16LE(at + 12),
+    date: bytes.readUInt16LE(at + 14),
+    crc: bytes.readUInt32LE(at + 16),
+    compressed: bytes.readUInt32LE(at + 20),
+    size: bytes.readUInt32LE(at + 24),
+    nameLength: bytes.readUInt16LE(at + 28),
+    rest: bytes.subarray(at + 30, at + 38).toString('hex'),
+    attributes: bytes.readUInt32LE(at + 38),
+    offset: bytes.readUInt32LE(at + 42),
+  })
+
+  const common = { version: VERSION, flags: UTF8_NAMES, method: 0, time: 0, date: DOS_DATE }
+
+  it('writes the local headers: stored, UTF-8 names, a fixed date, sizes and CRC', () => {
+    expect(local(0)).toEqual({
+      signature: 0x04034b50,
+      ...common,
+      crc: 0,
+      compressed: 0,
+      size: 0,
+      nameLength: folderName,
+      extraLength: 0,
+    })
+    expect(bytes.toString('utf8', 30, fileAt)).toBe('тека/')
+    expect(local(fileAt)).toEqual({
+      signature: 0x04034b50,
+      ...common,
+      crc: 0x352441c2, // CRC-32 of "abc"
+      compressed: 3,
+      size: 3,
+      nameLength: fileName,
+      extraLength: 0,
+    })
+    expect(bytes.toString('utf8', fileAt + 30, directoryAt)).toBe('тека/a.txtabc')
+  })
+
+  it('writes the central directory: the folder attribute only on a folder, the offsets', () => {
+    expect(central(directoryAt)).toEqual({
+      signature: 0x02014b50,
+      madeBy: VERSION,
+      ...common,
+      crc: 0,
+      compressed: 0,
+      size: 0,
+      nameLength: folderName,
+      rest: '0'.repeat(16),
+      attributes: 0x10,
+      offset: 0,
+    })
+    const fileEntryAt = directoryAt + 46 + folderName
+    expect(central(fileEntryAt)).toEqual({
+      signature: 0x02014b50,
+      madeBy: VERSION,
+      ...common,
+      crc: 0x352441c2,
+      compressed: 3,
+      size: 3,
+      nameLength: fileName,
+      rest: '0'.repeat(16),
+      attributes: 0,
+      offset: fileAt,
+    })
+    expect(fileEntryAt + 46 + fileName).toBe(endAt)
+  })
+
+  it('writes the end record: the entry counts, the directory size and offset', () => {
+    expect(bytes.readUInt32LE(endAt)).toBe(0x06054b50)
+    expect(bytes.readUInt16LE(endAt + 4)).toBe(0) // this disk
+    expect(bytes.readUInt16LE(endAt + 6)).toBe(0) // disk of the directory
+    expect(bytes.readUInt16LE(endAt + 8)).toBe(2)
+    expect(bytes.readUInt16LE(endAt + 10)).toBe(2)
+    expect(bytes.readUInt32LE(endAt + 12)).toBe(endAt - directoryAt)
+    expect(bytes.readUInt32LE(endAt + 16)).toBe(directoryAt)
+    expect(bytes.readUInt16LE(endAt + 20)).toBe(0) // comment length
+  })
+
+  it('a file whose name starts with a slash is not a folder', () => {
+    const archive = Buffer.from(zip([{ path: '/a.txt', data: text }]))
+    const at = 30 + '/a.txt'.length + text.length
+    expect(archive.readUInt32LE(at + 38)).toBe(0)
+  })
+})
+
 describe('skill saver (FR-021)', () => {
   const deps = (path: string | null) => ({
     version: '0.6.0',
