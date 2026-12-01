@@ -65,6 +65,51 @@ describe('connector frames (spec 019 NFR-002)', () => {
   })
 })
 
+describe('connector frame limits (spec 019 NFR-002)', () => {
+  const headerOf = (length: number): Buffer => {
+    const header = Buffer.alloc(4)
+    header.writeUInt32LE(length, 0)
+    return header
+  }
+
+  it('accepts a frame of exactly the limit and refuses one byte more', async () => {
+    const frame = encodeFrame('abc')
+    const body = frame.length - 4
+    expect(await readFrame(frameOf('abc'), body)).toBe('abc')
+    await expect(readFrame(frameOf('abc'), body - 1)).rejects.toThrow(
+      `Message is larger than ${body - 1} bytes`,
+    )
+  })
+
+  it('refuses a large frame from its header, before the input ends', async () => {
+    const input = new PassThrough()
+    input.write(headerOf(MAX_REQUEST_BYTES + 1))
+    await expect(readFrame(input)).rejects.toMatchObject({
+      name: 'FrameError',
+      message: `Message is larger than ${MAX_REQUEST_BYTES} bytes`,
+    })
+  })
+
+  it('reads a frame with an empty body as a body that is not JSON', async () => {
+    const input = new PassThrough()
+    input.write(headerOf(0))
+    await expect(readFrame(input)).rejects.toThrow('not JSON')
+  })
+
+  it('stops to listen to the input after the first frame', async () => {
+    const input = frameOf({ type: 'hello' })
+    await readFrame(input)
+    expect(['data', 'end', 'error'].map((event) => input.listenerCount(event))).toEqual([0, 0, 0])
+  })
+
+  it('refuses a broken input', async () => {
+    const input = new PassThrough()
+    const result = readFrame(input)
+    input.destroy(new Error('pipe closed'))
+    await expect(result).rejects.toThrow(FrameError)
+  })
+})
+
 describe('connector requests (spec 019)', () => {
   it('answers hello with the protocol and the version (FR-010)', () => {
     expect(handleRequest({ type: 'hello' }, deps())).toEqual({
@@ -110,6 +155,37 @@ describe('connector requests (spec 019)', () => {
     expect(handleRequest({ type: 'lookup', url: 'https://a.com/jobs/3' }, d)).toEqual({
       ok: true,
       match: null,
+    })
+  })
+
+  it('picks the last updated one when several applications have the link (FR-006)', () => {
+    const d = deps()
+    const [a, b, c] = ['https://a.com/jobs/1', 'https://a.com/jobs/1/', 'https://A.com/jobs/1'].map(
+      (url) => d.repository.createApplication({ title: 'QA', company: 'Acme', url } as never),
+    )
+    const lookup = () => handleRequest({ type: 'lookup', url: 'https://a.com/jobs/1' }, d)
+    d.repository.moveApplication(c!.id, { stage: 'test_task', index: 0 })
+    d.repository.moveApplication(a!.id, { stage: 'hr_interview', index: 0 })
+    expect(lookup()).toEqual({ ok: true, match: { stage: 'hr_interview' } })
+    d.repository.moveApplication(b!.id, { stage: 'offered', index: 0 })
+    expect(lookup()).toEqual({ ok: true, match: { stage: 'offered' } })
+    d.repository.moveApplication(c!.id, { stage: 'rejected', index: 0 })
+    expect(lookup()).toEqual({ ok: true, match: { stage: 'rejected' } })
+  })
+
+  it('names the bad fields of a request, or the problem when there is no field', () => {
+    const d = deps()
+    expect(handleRequest({ type: 'add', title: ' ', company: '', url: 'x' }, d)).toEqual({
+      ok: false,
+      error: { code: 'VALIDATION', message: 'title, company, url' },
+    })
+    expect(handleRequest({ type: 'lookup', url: '' }, d)).toEqual({
+      ok: false,
+      error: { code: 'VALIDATION', message: 'url' },
+    })
+    expect(handleRequest({ type: 'list' }, d)).toEqual({
+      ok: false,
+      error: { code: 'PROTOCOL', message: 'Unknown request' },
     })
   })
 

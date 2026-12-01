@@ -5,9 +5,16 @@ import {
   ApplicationInputSchema,
   ApplicationPatchSchema,
   CardColorSchema,
+  HiddenSitesSchema,
+  HiddenStagesSchema,
   isHttpUrl,
   MoveTargetSchema,
   NoteTextSchema,
+  PNG_MAX_BYTES,
+  PngSchema,
+  SiteInputSchema,
+  ThemeSchema,
+  UrlSchema,
 } from '../../src/domain/schema'
 import {
   DEFAULT_STAGE,
@@ -94,6 +101,17 @@ describe('other schemas', () => {
     expect(NoteTextSchema.safeParse('x'.repeat(10_001)).success).toBe(false)
   })
 
+  it('names a bad url invalid_url (FR-010)', () => {
+    expect(UrlSchema.safeParse('acme jobs').error?.issues).toMatchObject([
+      { message: 'invalid_url' },
+    ])
+  })
+
+  it('the theme is system, light or dark (spec 018 FR-011)', () => {
+    expect(ThemeSchema.options).toEqual(['system', 'light', 'dark'])
+    expect(ThemeSchema.safeParse('sepia').success).toBe(false)
+  })
+
   it('isHttpUrl only accepts http and https', () => {
     expect(isHttpUrl('http://a.com')).toBe(true)
     expect(isHttpUrl('file:///etc/passwd')).toBe(false)
@@ -134,6 +152,58 @@ describe('visible stages (spec 002)', () => {
   })
 })
 
+describe('hidden stages schema (spec 002 FR-006)', () => {
+  it('refuses a repeated stage and hiding every stage, with their codes', () => {
+    expect(HiddenStagesSchema.parse(STAGES.slice(1))).toEqual(STAGES.slice(1))
+    expect(HiddenStagesSchema.safeParse(['offered', 'offered']).error?.issues).toMatchObject([
+      { message: 'duplicate_stage' },
+    ])
+    expect(HiddenStagesSchema.safeParse([...STAGES]).error?.issues).toMatchObject([
+      { message: 'all_hidden' },
+    ])
+  })
+})
+
+describe('site schemas (spec 011 FR-010, FR-015)', () => {
+  it('gives each form error at the path of its field', () => {
+    expect(SiteInputSchema.safeParse({ name: ' ', url: 'nope' }).error?.issues).toMatchObject([
+      { code: 'custom', path: ['name'], message: 'required' },
+      { code: 'custom', path: ['url'], message: 'invalidUrl' },
+    ])
+  })
+
+  it('refuses a repeated hidden site', () => {
+    expect(HiddenSitesSchema.safeParse(['djinni', 'djinni']).error?.issues).toMatchObject([
+      { message: 'duplicate site' },
+    ])
+  })
+})
+
+describe('PNG schema (spec 023 plan D-2)', () => {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+  const pngOf = (length: number): Uint8Array => {
+    const bytes = new Uint8Array(length)
+    bytes.set(signature)
+    return bytes
+  }
+
+  it('accepts a PNG of exactly the largest size, not one byte more', () => {
+    expect(PngSchema.safeParse(pngOf(PNG_MAX_BYTES)).success).toBe(true)
+    expect(PngSchema.safeParse(pngOf(PNG_MAX_BYTES + 1)).success).toBe(false)
+  })
+
+  it('accepts the signature and one byte, not the signature alone', () => {
+    expect(PngSchema.safeParse(pngOf(signature.length + 1)).success).toBe(true)
+    expect(PngSchema.safeParse(pngOf(signature.length)).success).toBe(false)
+  })
+
+  it('needs every byte of the signature', () => {
+    const bytes = pngOf(16)
+    bytes[7] = 0
+    expect(PngSchema.safeParse(bytes).success).toBe(false)
+  })
+})
+
 describe('card colours (spec 007 FR-001, FR-009)', () => {
   it('has the seven colours in palette order', () => {
     expect(CARD_COLORS).toEqual(['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'grey'])
@@ -144,6 +214,13 @@ describe('card colours (spec 007 FR-001, FR-009)', () => {
     expect(CardColorSchema.parse(null)).toBeNull()
     expect(CardColorSchema.safeParse('pink').success).toBe(false)
     expect(CardColorSchema.safeParse(undefined).success).toBe(false)
+  })
+
+  it('an application keeps its colour (spec 025 FR-001, FR-002)', () => {
+    expect(ApplicationInputSchema.parse({ title: 'a', company: 'b', color: 'blue' }).color).toBe(
+      'blue',
+    )
+    expect(ApplicationPatchSchema.parse({ color: null })).toEqual({ color: null })
   })
 
   it('isCardColor checks the palette', () => {
