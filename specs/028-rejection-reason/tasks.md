@@ -37,5 +37,5 @@ Each task references the requirement(s) it satisfies.
 
 ## Phase 7 — Polish
 
-- [ ] T090 E2E: move → dialog → label; close without a reason; details change; move out clears; filter; analytics; keyboard (US-1…US-4)
-- [ ] T091 Full gate: format, lint, coverage ≥ 80 %, e2e
+- [x] T090 E2E: move → dialog → label; close without a reason; details change; move out clears; filter; analytics; keyboard (US-1…US-4)
+- [x] T091 Full gate: format, lint, coverage ≥ 80 %, e2e

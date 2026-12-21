@@ -24,9 +24,9 @@ test.describe('CSV export and import (spec 008)', () => {
         await board.exportCsv()
         await board.verifyInfo('Exported 2 applications.')
         const csv = findy.files.read('board.csv')
-        expect(csv.startsWith(`${BOM}Title,Company,Link,Stage,Colour,`)).toBe(true)
+        expect(csv.startsWith(`${BOM}Title,Company,Link,Stage,Rejection reason,Colour,`)).toBe(true)
         expect(csv).toContain('"Frontend, ""senior""",Acme,https://acme.com/1,Applied,,')
-        expect(csv).toContain('Backend,Globex,,Rejected,Red,')
+        expect(csv).toContain('Backend,Globex,,Rejected,,Red,')
       })
 
       await test.step('import into an empty board gives the same applications', async () => {
@@ -65,8 +65,10 @@ test.describe('CSV export and import (spec 008)', () => {
     await findy.api.answerFileDialogs(findy.files.path('uk.csv'))
     await findy.pages.board.exportCsv()
     await findy.pages.board.verifyInfo('Експортовано 1 заявку.')
-    expect(findy.files.read('uk.csv')).toMatch(/^\uFEFFНазва,Компанія,Посилання,Етап,Колір,/)
-    expect(findy.files.read('uk.csv')).toContain('Dev,Acme,,Офер,,')
+    expect(findy.files.read('uk.csv')).toMatch(
+      /^\uFEFFНазва,Компанія,Посилання,Етап,Причина відмови,Колір,/,
+    )
+    expect(findy.files.read('uk.csv')).toContain('Dev,Acme,,Офер,,,')
   })
 
   test('US-1.5, 1.6: cancel writes nothing; an empty board cannot export', async ({ findy }) => {

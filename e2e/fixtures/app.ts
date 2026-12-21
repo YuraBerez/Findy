@@ -23,6 +23,7 @@ import { ApplicationDialogScreen } from '../screens/application-dialog.screen'
 import { AnalyticsScreen } from '../screens/analytics.screen'
 import { ImportDialogScreen } from '../screens/import-dialog.screen'
 import { OfferDialogScreen } from '../screens/offer-dialog.screen'
+import { RejectionDialogScreen } from '../screens/rejection-dialog.screen'
 import { SettingsScreen } from '../screens/settings.screen'
 import { ShareImageScreen } from '../screens/share-image.screen'
 import { SitesScreen } from '../screens/sites.screen'
@@ -42,6 +43,7 @@ export interface FindyPages {
   importDialog: ImportDialogScreen
   settings: SettingsScreen
   offerDialog: OfferDialogScreen
+  rejectionDialog: RejectionDialogScreen
   sites: SitesScreen
   shareImage: ShareImageScreen
   dialog: ApplicationDialogScreen
@@ -172,6 +174,7 @@ function pagesFor(page: Page): FindyPages {
     importDialog: new ImportDialogScreen(page),
     settings: new SettingsScreen(page),
     offerDialog: new OfferDialogScreen(page),
+    rejectionDialog: new RejectionDialogScreen(page),
     sites: new SitesScreen(page),
     shareImage: new ShareImageScreen(page),
     dialog,

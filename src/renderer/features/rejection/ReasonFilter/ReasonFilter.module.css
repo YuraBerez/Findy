@@ -1,7 +1,13 @@
+/* Relative: the hidden label is absolute, and must stay inside the scrolling board */
 .filter {
+  position: relative;
+  min-width: 0;
   padding: 0 12px var(--space-2);
 }
 
+/* A long reason name must not widen the column: the select shrinks and cuts the text */
 .select {
+  min-width: 0;
   font-size: 12px;
+  text-overflow: ellipsis;
 }

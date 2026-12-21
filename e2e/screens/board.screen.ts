@@ -477,6 +477,24 @@ export class BoardScreen extends BaseComponent {
     await expect(this.cardsIn(stage).getByRole('heading', { level: 3 })).toHaveText(titles)
   }
 
+  /** Spec 028 FR-010: the label is in the card's accessible name; null = no label */
+  async verifyReasonLabel(title: string, reason: string | null): Promise<void> {
+    const label = this.cardBox(title).getByTestId('card-reason')
+    if (reason === null) {
+      await expect(label).toHaveCount(0)
+      return
+    }
+    await expect(label).toHaveText(reason)
+    await expect(this.card(title)).toHaveAccessibleName(new RegExp(escapeRegExp(reason)))
+  }
+
+  /** Spec 028 FR-030: the reason filter of the Rejected column */
+  async filterRejected(option: string): Promise<void> {
+    await this.column('rejected')
+      .getByRole('combobox', { name: 'Show in Rejected' })
+      .selectOption({ label: option })
+  }
+
   async verifyColumnCount(stage: StageId, count: number): Promise<void> {
     // The badge's accessible name is the localised count, e.g. "2 applications"
     await expect(this.column(stage).getByLabel(new RegExp(`^${count} `))).toHaveText(String(count))

@@ -134,6 +134,17 @@ export class AnalyticsScreen extends BaseComponent {
     await card.getByRole('button', { name: /^(Show as chart|Показати графіком)$/ }).click()
   }
 
+  /** Spec 028 FR-022: a card whose content is a table, without a chart toggle */
+  async verifyPlainTable(title: string, columns: string[], rows: string[][]): Promise<void> {
+    const lines = this.card(title).getByRole('table').getByRole('row')
+    await expect(lines.first().getByRole('columnheader')).toHaveText(columns)
+    await expect(lines).toHaveCount(rows.length + 1)
+    for (const [i, row] of rows.entries()) {
+      const line = lines.nth(i + 1)
+      await expect(line.getByRole('rowheader').or(line.getByRole('cell'))).toHaveText(row)
+    }
+  }
+
   /** FR-025: focus the chart and move the cursor with keys; the caption says the value */
   async readBarWithKeyboard(
     chart: string,
@@ -147,7 +158,9 @@ export class AnalyticsScreen extends BaseComponent {
   }
 
   async verifyLegend(chart: string, shown: string[], hidden: string[] = []): Promise<void> {
-    const legend = this.card(chart).getByRole('list', { name: /^(Stages shown|Показані етапи)$/ })
+    const legend = this.card(chart).getByRole('list', {
+      name: /^(Stages shown|Показані етапи|Reasons shown)$/,
+    })
     for (const name of shown)
       await expect(legend.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
     for (const name of hidden)
