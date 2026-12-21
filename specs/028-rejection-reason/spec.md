@@ -1,7 +1,7 @@
 # Feature Spec: Rejection reason
 
 - **ID:** 028-rejection-reason
-- **Status:** Approved
+- **Status:** Implemented (0.10.0)
 - **Approved:** 2026-12-21 (owner)
 - **Author(s):** owner
 - **Created:** 2026-12-21
