@@ -1,10 +1,7 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StageSeries } from '@domain/analytics'
-import type { StageId } from '@domain/stages'
-import { BarChart, ChartLegend } from '@ui'
 import type { BucketLabels } from '../useBucketLabels'
-import { ChartCard } from '../ChartCard'
+import { StackedChart } from '../StackedChart'
 
 interface Props {
   labels: BucketLabels
@@ -12,56 +9,25 @@ interface Props {
   series: StageSeries[]
 }
 
-const color = (stage: StageId) => `var(--chart-${stage})`
-
 /** US-3, FR-021: stage entries per bucket, stacked; the legend turns stages on and off. */
 export function StagesChart({ labels, series }: Props) {
-  const { t, i18n } = useTranslation()
-  const [off, setOff] = useState<ReadonlySet<StageId>>(new Set())
-  const shown = series.filter((s) => !off.has(s.stage))
-  const title = t('analytics.stages.title')
-  const name = (stage: StageId) => t(`stages.${stage}`)
-
-  const describe = (i: number) => {
-    const parts = shown
-      .filter((s) => s.values[i])
-      .map((s) => t('analytics.stages.item', { stage: name(s.stage), count: s.values[i] }))
-    if (parts.length === 0) return t('analytics.stages.none', { date: labels.long[i] })
-    const list = new Intl.ListFormat(i18n.language, { type: 'unit' }).format(parts)
-    return t('analytics.stages.value', { date: labels.long[i], list })
-  }
-
-  const toggle = (key: string) => {
-    const next = new Set(off)
-    if (!next.delete(key as StageId)) next.add(key as StageId)
-    setOff(next)
-  }
-
+  const { t } = useTranslation()
   return (
-    <ChartCard
-      title={title}
-      table={{
-        columns: [t('analytics.table.period'), ...shown.map((s) => name(s.stage))],
-        rows: labels.long.map((label, i) => [label, ...shown.map((s) => s.values[i]!)]),
+    <StackedChart
+      title={t('analytics.stages.title')}
+      legend={t('analytics.stages.legend')}
+      labels={labels}
+      series={series.map((s) => ({
+        key: s.stage,
+        label: t(`stages.${s.stage}`),
+        color: `var(--chart-${s.stage})`,
+        values: s.values,
+      }))}
+      text={{
+        item: (stage, count) => t('analytics.stages.item', { stage, count }),
+        value: (date, list) => t('analytics.stages.value', { date, list }),
+        none: (date) => t('analytics.stages.none', { date }),
       }}
-    >
-      <ChartLegend
-        label={t('analytics.stages.legend')}
-        items={series.map((s) => ({
-          key: s.stage,
-          label: name(s.stage),
-          color: color(s.stage),
-          shown: !off.has(s.stage),
-        }))}
-        onToggle={toggle}
-      />
-      <BarChart
-        label={title}
-        categories={labels.short}
-        series={shown.map((s) => ({ key: s.stage, color: color(s.stage), values: s.values }))}
-        describe={describe}
-        hint={t('analytics.chartHint')}
-      />
-    </ChartCard>
+    />
   )
 }

@@ -17,18 +17,18 @@ Each task references the requirement(s) it satisfies.
 
 ## Phase 3 — US-1, US-2 (P1)
 
-- [ ] T020 `features/rejection`: names hook, `RejectionDialog`; `useAppState` asks after a confirmed move into Rejected only; `App` shows it after other dialogs, drops it when the card left Rejected (FR-002…FR-004, FR-051, NFR-001)
-- [ ] T021 Card label (`Badge` in the card name) and the details panel `RejectionReasonField` (FR-007, FR-010, FR-011)
-- [ ] T022 Strings in `en`, `uk`, `pl` (FR-050)
+- [x] T020 `features/rejection`: names hook, `RejectionDialog`; `useAppState` asks after a confirmed move into Rejected only; `App` shows it after other dialogs, drops it when the card left Rejected (FR-002…FR-004, FR-051, NFR-001)
+- [x] T021 Card label (`Badge` in the card name) and the details panel `RejectionReasonField` (FR-007, FR-010, FR-011)
+- [x] T022 Strings in `en`, `uk`, `pl` (FR-050)
 
 ## Phase 4 — US-3 (P1)
 
-- [ ] T030 Tests + `domain/rejection/analytics.ts` (FR-020…FR-023, D-7)
-- [ ] T031 Analytics: `StackedChart` out of `StagesChart`; `ReasonsChart`, `RejectionReasons`, `RejectionStages`; colour tokens (FR-021…FR-024, NFR-003)
+- [x] T030 Tests + `domain/rejection/analytics.ts` (FR-020…FR-023, D-7)
+- [x] T031 Analytics: `StackedChart` out of `StagesChart`; `ReasonsChart`, `RejectionReasons`, `RejectionStages`; colour tokens (FR-021…FR-024, NFR-003)
 
 ## Phase 5 — US-4 (P2)
 
-- [ ] T040 Tests + `matchesReason`; `ReasonFilter` in the Rejected column; `Board` filters and maps positions; state in `App` (FR-030…FR-032)
+- [x] T040 Tests + `matchesReason`; `ReasonFilter` in the Rejected column; `Board` filters and maps positions; state in `App` (FR-030…FR-032)
 
 ## Phase 6 — CSV and AI assistant
 

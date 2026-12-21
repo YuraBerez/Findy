@@ -9,7 +9,8 @@ import { formatDateTime, formatSince } from '../../../format'
 import { colorToken, useColorOptions } from '../../colors'
 import { useFieldLabels } from '../../fields'
 import { NextStepMark } from '../../nextStep'
-import { ClockIcon } from '@ui'
+import { useReasonNames } from '../../rejection'
+import { Badge, ClockIcon } from '@ui'
 import { useBoardActions } from '../BoardActions'
 import { CardActions } from '../CardActions'
 import styles from './Card.module.css'
@@ -41,6 +42,7 @@ export function CardContent({
   const { t, i18n } = useTranslation()
   const colors = useColorOptions()
   const fields = useFieldLabels()
+  const reasons = useReasonNames()
   const since = enteredStageAt(application)
   const line = fields.cardLine(application)
   return (
@@ -61,6 +63,12 @@ export function CardContent({
       {line && (
         <p className={styles.fields} title={line} data-testid="card-fields">
           {line}
+        </p>
+      )}
+      {/* Spec 028 FR-010: inside the handle, so the reason is in the card's name */}
+      {application.stage === 'rejected' && application.rejectionReason && (
+        <p className={styles.reason} data-testid="card-reason">
+          <Badge>{reasons.name(application.rejectionReason)}</Badge>
         </p>
       )}
       {/* FR-010: the colour is in the card's accessible name, not only seen */}

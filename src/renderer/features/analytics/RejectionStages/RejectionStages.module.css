@@ -1,0 +1,10 @@
+/* The same as a chart card, so it lines up in the grid */
+.card {
+  display: grid;
+}
+
+.hint {
+  margin: 0 0 var(--space-4);
+  color: var(--fg-muted);
+  font-size: 13px;
+}

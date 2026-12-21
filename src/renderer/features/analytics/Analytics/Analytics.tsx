@@ -1,12 +1,16 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { analytics, type AnalyticsView } from '@domain/analytics'
+import { rejectionAnalytics } from '@domain/rejection'
 import type { StageId } from '@domain/stages'
 import type { Application } from '@shared/ipc'
 import { Button } from '@ui'
 import { ActivityChart } from '../ActivityChart'
 import { AnalyticsFilters } from '../AnalyticsFilters'
 import { Funnel } from '../Funnel'
+import { ReasonsChart } from '../ReasonsChart'
+import { RejectionReasons } from '../RejectionReasons'
+import { RejectionStages } from '../RejectionStages'
 import { ShareImageButton } from '../ShareImageButton'
 import { StagesChart } from '../StagesChart'
 import { Totals } from '../Totals'
@@ -41,6 +45,17 @@ export function Analytics({
   const data = useMemo(
     () => analytics({ applications, hiddenStages, view, now: new Date() }),
     [applications, hiddenStages, view],
+  )
+  // Spec 028 US-3: the same period and buckets
+  const rejections = useMemo(
+    () =>
+      rejectionAnalytics({
+        applications,
+        range: data.range,
+        buckets: data.buckets,
+        grouping: view.grouping,
+      }),
+    [applications, data, view.grouping],
   )
   const labels = useBucketLabels(data.buckets, view.grouping)
 
@@ -84,6 +99,11 @@ export function Analytics({
         <StagesChart labels={labels} series={data.stages} />
         <div className={styles.wide}>
           <Funnel steps={data.funnel} rejected={data.rejected} />
+        </div>
+        <RejectionReasons data={rejections} />
+        <ReasonsChart labels={labels} series={rejections.series} />
+        <div className={styles.wide}>
+          <RejectionStages data={rejections} />
         </div>
       </div>
     </div>

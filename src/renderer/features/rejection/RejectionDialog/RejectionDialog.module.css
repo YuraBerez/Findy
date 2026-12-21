@@ -1,0 +1,6 @@
+/* One choice per row, so long names in every language fit */
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
