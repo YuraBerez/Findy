@@ -129,6 +129,8 @@ test.describe('rejection reason (spec 028)', () => {
     await findy.pages.rejectionDialog.choose('Rejected by the company')
 
     await analytics.openTab('Analytics')
+    // The reason × stage table must not make the window scroll (one scroll, the panel)
+    expect(await findy.api.hasVerticalScroll()).toBe(false)
     await analytics.verifyTable('Rejections by reason', [
       ['Rejected by the company', '2', /^66[.,]7\s?%$/],
       ['No response', '0', /0/],

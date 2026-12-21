@@ -410,6 +410,13 @@ export class FindyBackdoor {
   }
 
   /** True when the window content is wider than the window (NFR-005) */
+  /** Only the tab panels scroll; the window itself (and the toolbar) never does */
+  hasVerticalScroll(): Promise<boolean> {
+    return this.page.evaluate(
+      () => document.documentElement.scrollHeight > document.documentElement.clientHeight,
+    )
+  }
+
   hasHorizontalScroll(): Promise<boolean> {
     return this.page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

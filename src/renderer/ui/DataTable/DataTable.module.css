@@ -1,5 +1,10 @@
-/* Only sideways: a tall table grows with the page, so there is one vertical scroll */
+/*
+ * Only sideways: a tall table grows with the page, so there is one vertical scroll.
+ * Relative: the hidden caption is absolute; without it, it is placed against the window
+ * and makes the whole window scroll, toolbar too.
+ */
 .scroll {
+  position: relative;
   overflow-x: auto;
 }
 
