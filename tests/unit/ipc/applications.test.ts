@@ -102,6 +102,32 @@ describe('hidden stages (spec 002)', () => {
     })
   })
 
+  it('spec 028: sets the rejection reason; VALIDATION outside Rejected (FR-043)', async () => {
+    const ctx = setup()
+    const s = await state(ctx.handlers.createApplication({ title: 'a', company: 'b' }))
+    const id = s.applications[0]!.id
+    expect(await ctx.handlers.updateApplication(id, { rejectionReason: 'company' })).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION' },
+    })
+    expect(
+      await ctx.handlers.moveApplication(id, {
+        stage: 'offered',
+        index: 0,
+        rejectionReason: 'other',
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION' } })
+    expect(await ctx.handlers.updateApplication(id, { rejectionReason: 'ghosted' })).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION' },
+    })
+
+    let next = await state(ctx.handlers.moveApplication(id, { stage: 'rejected', index: 0 }))
+    expect(next.applications[0]?.rejectionReason).toBeNull()
+    next = await state(ctx.handlers.updateApplication(id, { rejectionReason: 'no_response' }))
+    expect(next.applications[0]?.rejectionReason).toBe('no_response')
+  })
+
   it('rejects creating or moving into a hidden stage (FR-006)', async () => {
     const ctx = setup()
     const s = await state(ctx.handlers.createApplication({ title: 'a', company: 'b' }))

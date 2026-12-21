@@ -31,6 +31,7 @@ function appWith(created: string, stageHistory: { stage: StageId; at: string }[]
     color: null,
     ...EMPTY_FIELDS,
     nextStep: null,
+    rejectionReason: null,
     stageHistory,
     notes: [],
     createdAt: created,

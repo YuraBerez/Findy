@@ -30,3 +30,11 @@ export class SiteLimitError extends Error {
     this.name = 'SiteLimitError'
   }
 }
+
+/** Spec 028 FR-001, FR-043: only an application in Rejected has a rejection reason */
+export class NotRejectedError extends Error {
+  constructor(id: string) {
+    super(`Application ${id} is not in Rejected, so it cannot have a rejection reason`)
+    this.name = 'NotRejectedError'
+  }
+}

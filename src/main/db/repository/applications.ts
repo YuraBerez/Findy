@@ -13,10 +13,11 @@ import type {
   MoveTarget,
   StageChangeRef,
 } from '../../../domain/schema'
+import { REJECTED_STAGE } from '../../../domain/rejection'
 import { DEFAULT_STAGE, isStageId, STAGES, type StageId } from '../../../domain/stages'
 import type { ImportedApplication } from '../../../domain/transfer'
 import type { Application } from '../../../domain/types'
-import { NotFoundError, OnlyStageChangeError } from './errors'
+import { NotFoundError, NotRejectedError, OnlyStageChangeError } from './errors'
 import {
   fieldValues,
   FIELD_COLUMNS,
@@ -26,6 +27,7 @@ import {
   toFields,
   toNextStep,
   toNote,
+  toRejectionReason,
   type ApplicationRow,
   type NoteRow,
   type StageChangeRow,
@@ -87,6 +89,7 @@ export class ApplicationStore {
         color: row.color,
         ...toFields(row),
         nextStep: toNextStep(row),
+        rejectionReason: toRejectionReason(row),
         stageHistory: (historyByApp.get(row.id) ?? []).map(({ stage, at }) => ({ stage, at })),
         notes: (notesByApp.get(row.id) ?? []).map(toNote),
         createdAt: row.created_at,
@@ -139,15 +142,20 @@ export class ApplicationStore {
       if (url !== current.url) fields = this.withSource(fields, url)
       // Spec 015 FR-003: a whole value; `null` clears it, a missing key keeps it
       const step = patch.nextStep === undefined ? toNextStep(current) : patch.nextStep
+      // Spec 028 FR-043: a missing key keeps the reason; only Rejected may have one
+      const reason =
+        patch.rejectionReason === undefined ? toRejectionReason(current) : patch.rejectionReason
+      if (reason && current.stage !== REJECTED_STAGE) throw new NotRejectedError(id)
       db.prepare(
-        `UPDATE applications SET title = ?, company = ?, url = ?, color = ?, updated_at = ?, ${FIELD_SET}
-         WHERE id = ?`,
+        `UPDATE applications SET title = ?, company = ?, url = ?, color = ?, rejection_reason = ?,
+         updated_at = ?, ${FIELD_SET} WHERE id = ?`,
       ).run(
         patch.title ?? current.title,
         patch.company ?? current.company,
         url,
         // Spec 025 FR-002: a missing key keeps the colour
         patch.color === undefined ? current.color : patch.color,
+        reason,
         this.ctx.now(),
         ...optionalValues(fields, step),
         id,
@@ -216,11 +224,18 @@ export class ApplicationStore {
       const index = Math.min(target.index, others.length)
       others.splice(index, 0, id)
 
-      db.prepare('UPDATE applications SET stage = ?, updated_at = ? WHERE id = ?').run(
-        target.stage,
-        at,
-        id,
-      )
+      // Spec 028 FR-005, FR-043: out of Rejected clears the reason; in it, a given one wins
+      const reason =
+        target.stage !== REJECTED_STAGE
+          ? null
+          : target.rejectionReason !== undefined
+            ? target.rejectionReason
+            : current.stage === REJECTED_STAGE
+              ? toRejectionReason(current)
+              : null
+      db.prepare(
+        'UPDATE applications SET stage = ?, rejection_reason = ?, updated_at = ? WHERE id = ?',
+      ).run(target.stage, reason, at, id)
       this.renumber(others)
 
       if (current.stage !== target.stage) {
@@ -262,7 +277,8 @@ export class ApplicationStore {
       // FR-005 and 001 FR-023: the top of the new column
       db.prepare('UPDATE applications SET position = position + 1 WHERE stage = ?').run(stage)
       db.prepare(
-        'UPDATE applications SET stage = ?, position = 0, updated_at = ? WHERE id = ?',
+        // Spec 028 FR-005: a new stage never keeps a reason
+        'UPDATE applications SET stage = ?, position = 0, rejection_reason = NULL, updated_at = ? WHERE id = ?',
       ).run(stage, at, id)
       this.renumber(this.idsInStage(current.stage))
     })()
@@ -288,8 +304,8 @@ export class ApplicationStore {
     db.transaction(() => {
       const shift = db.prepare('UPDATE applications SET position = position + ? WHERE stage = ?')
       const insert = db.prepare(
-        `INSERT INTO applications (id, title, company, url, stage, position, color, created_at, updated_at, ${FIELD_LIST})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${FIELD_PARAMS})`,
+        `INSERT INTO applications (id, title, company, url, stage, position, color, rejection_reason,
+         created_at, updated_at, ${FIELD_LIST}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${FIELD_PARAMS})`,
       )
       const addNote = db.prepare(
         'INSERT INTO notes (id, application_id, text, created_at, updated_at) VALUES (?, ?, ?, ?, NULL)',
@@ -311,6 +327,8 @@ export class ApplicationStore {
           item.stage,
           position,
           item.color,
+          // Spec 028 FR-041: the plan keeps a reason only for Rejected
+          item.stage === REJECTED_STAGE ? item.rejectionReason : null,
           item.createdAt,
           at,
           // Spec 014 FR-022: the file gave no source → from the link

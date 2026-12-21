@@ -6,6 +6,7 @@ import { CURRENCIES, SALARY_PERIODS, salaryProblem, SOURCE_CHANNELS, WORK_FORMAT
 import { SUPPORTED_LANGUAGES } from './language'
 import { isHttpUrl, LIMITS } from './limits'
 import { isStepDate, isStepTime, stepTextProblem } from './nextStep'
+import { REJECTED_STAGE, REJECTION_REASONS } from './rejection'
 import { STAGES } from './stages'
 import { KNOWN_SITE_IDS, SITE_LIMITS, validateSiteForm, type KnownSiteId } from './sites'
 import { STALE_DAYS } from './stale'
@@ -28,6 +29,8 @@ export const StageSchema = z.enum(STAGES)
 export const LanguageSchema = z.enum(SUPPORTED_LANGUAGES)
 /** Spec 007 FR-009: a palette colour, or null for no colour */
 export const CardColorSchema = z.enum(CARD_COLORS).nullable()
+/** Spec 028 FR-001: a reason, or null for none */
+export const RejectionReasonSchema = z.enum(REJECTION_REASONS).nullable()
 export const ThemeSchema = z.enum(['system', 'light', 'dark'])
 /** Spec 002 FR-006: unique stages, and at least one stays visible */
 export const HiddenStagesSchema = z
@@ -120,6 +123,8 @@ export const NextStepSchema = z.object({
 const nextStepField = { nextStep: NextStepSchema.nullable().optional() }
 /** Spec 025 FR-001, FR-002: one of the colours of spec 007; `null` clears it, a missing key keeps it */
 const colorField = { color: CardColorSchema.optional() }
+/** Spec 028 FR-007, FR-043: `null` clears it, a missing key keeps it */
+const reasonField = { rejectionReason: RejectionReasonSchema.optional() }
 
 export const ApplicationInputSchema = z.object({
   title: requiredText(LIMITS.title),
@@ -138,12 +143,20 @@ export const ApplicationPatchSchema = z.object({
   ...ApplicationFieldsShape,
   ...nextStepField,
   ...colorField,
+  ...reasonField,
 })
 
-export const MoveTargetSchema = z.object({
-  stage: StageSchema,
-  index: z.int().min(0),
-})
+/** Spec 028 FR-043: a reason only with a move to Rejected */
+export const MoveTargetSchema = z
+  .object({
+    stage: StageSchema,
+    index: z.int().min(0),
+    ...reasonField,
+  })
+  .refine((target) => !target.rejectionReason || target.stage === REJECTED_STAGE, {
+    message: 'A rejection reason needs the stage "rejected"',
+    path: ['rejectionReason'],
+  })
 
 export const NoteTextSchema = requiredText(LIMITS.note)
 

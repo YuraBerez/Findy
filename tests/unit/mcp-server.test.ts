@@ -2,7 +2,12 @@ import { PassThrough } from 'node:stream'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { describe, expect, it } from 'vitest'
-import { HiddenStageError, NotFoundError, type Repository } from '../../src/main/db/repository'
+import {
+  HiddenStageError,
+  NotFoundError,
+  NotRejectedError,
+  type Repository,
+} from '../../src/main/db/repository'
 import { runMcpServer, stdioTransport, toolErrorMessage } from '../../src/main/mcp/server'
 import { McpAccessDisabledError } from '../../src/main/mcp/tools'
 import { memoryRepository } from './helpers/db'
@@ -114,6 +119,7 @@ describe('toolErrorMessage', () => {
   it('passes rule messages, guides on unknown ids, wraps the rest', () => {
     expect(toolErrorMessage(new McpAccessDisabledError())).toMatch(/turned off/)
     expect(toolErrorMessage(new HiddenStageError('offered'))).toMatch(/"offered" is hidden/)
+    expect(toolErrorMessage(new NotRejectedError('x'))).toMatch(/not in Rejected/)
     expect(toolErrorMessage(new NotFoundError('Application', 'x'))).toMatch(/list_applications/)
     expect(toolErrorMessage(new Error('disk full'))).toBe('Findy could not do this: disk full')
     expect(toolErrorMessage('odd')).toBe('Findy could not do this: odd')

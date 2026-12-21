@@ -11,9 +11,9 @@ Each task references the requirement(s) it satisfies.
 
 ## Phase 2 — Foundations
 
-- [ ] T010 Tests + `domain/rejection/reasons.ts`, `Application.rejectionReason`, `applyMove` clears it (FR-001, FR-005)
-- [ ] T011 Tests + migration 006 and `ApplicationStore`: read, update (set/clear, `NotRejectedError`), move (clear out, keep inside, set from target), `deleteStageChange` clears, import writes (FR-001, FR-005, FR-006, FR-043, NFR-002)
-- [ ] T012 Tests + zod: `rejectionReason` in patch and move target; IPC maps `NotRejectedError` to `VALIDATION` (FR-043)
+- [x] T010 Tests + `domain/rejection/reasons.ts`, `Application.rejectionReason`, `applyMove` clears it (FR-001, FR-005)
+- [x] T011 Tests + migration 006 and `ApplicationStore`: read, update (set/clear, `NotRejectedError`), move (clear out, keep inside, set from target), `deleteStageChange` clears, import writes (FR-001, FR-005, FR-006, FR-043, NFR-002)
+- [x] T012 Tests + zod: `rejectionReason` in patch and move target; IPC maps `NotRejectedError` to `VALIDATION` (FR-043)
 
 ## Phase 3 — US-1, US-2 (P1)
 
@@ -32,8 +32,8 @@ Each task references the requirement(s) it satisfies.
 
 ## Phase 6 — CSV and AI assistant
 
-- [ ] T050 Tests + CSV column, export and import (FR-040…FR-042)
-- [ ] T051 Tests + MCP: return the reason; `update_application` and `move_application` take it; skill text (FR-043)
+- [x] T050 Tests + CSV column, export and import (FR-040…FR-042)
+- [x] T051 Tests + MCP: return the reason; `update_application` and `move_application` take it; skill text (FR-043)
 
 ## Phase 7 — Polish
 

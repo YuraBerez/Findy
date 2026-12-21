@@ -1,12 +1,21 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
-import { HiddenStageError, NotFoundError, type Repository } from '../db/repository'
+import {
+  HiddenStageError,
+  NotFoundError,
+  NotRejectedError,
+  type Repository,
+} from '../db/repository'
 import { createTools, McpAccessDisabledError } from './tools'
 
 /** Message an assistant can act on; never a stack trace (spec 004 FR-008) */
 export function toolErrorMessage(error: unknown): string {
-  if (error instanceof McpAccessDisabledError || error instanceof HiddenStageError)
+  if (
+    error instanceof McpAccessDisabledError ||
+    error instanceof HiddenStageError ||
+    error instanceof NotRejectedError
+  )
     return error.message
   if (error instanceof NotFoundError)
     return `${error.message}. Use list_applications to get current ids.`

@@ -3,6 +3,7 @@ import type { AnalyticsView } from './analytics'
 import type { CardColor } from './colors'
 import type { ApplicationFields } from './fields'
 import type { NextStep } from './nextStep'
+import type { RejectionReason } from './rejection'
 import type { StageId } from './stages'
 import type { KnownSiteId } from './sites'
 
@@ -33,6 +34,8 @@ export interface Application extends ApplicationFields {
   color: CardColor | null
   /** Spec 015: zero or one next step */
   nextStep: NextStep | null
+  /** Spec 028: only in Rejected; a move out clears it */
+  rejectionReason: RejectionReason | null
   stageHistory: StageChange[]
   notes: Note[]
   createdAt: string

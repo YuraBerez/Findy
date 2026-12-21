@@ -18,7 +18,13 @@ import { NoteStore } from './notes'
 import { SettingsStore } from './settings'
 import { SitesStore, type SiteIcon } from './sites'
 
-export { HiddenStageError, NotFoundError, OnlyStageChangeError, SiteLimitError } from './errors'
+export {
+  HiddenStageError,
+  NotFoundError,
+  NotRejectedError,
+  OnlyStageChangeError,
+  SiteLimitError,
+} from './errors'
 export type { SiteIcon } from './sites'
 
 export interface RepositoryOptions {

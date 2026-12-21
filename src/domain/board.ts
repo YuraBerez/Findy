@@ -30,6 +30,8 @@ export function applyMove(
   const moved: Application = {
     ...moving,
     stage: target.stage,
+    // Spec 028 FR-005: a move out of Rejected clears the reason
+    rejectionReason: target.stage === 'rejected' ? moving.rejectionReason : null,
     updatedAt: now,
     stageHistory: stageChanged
       ? [...moving.stageHistory, { stage: target.stage, at: now }]

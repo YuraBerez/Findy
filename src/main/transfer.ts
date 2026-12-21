@@ -4,6 +4,7 @@ import { basename } from 'node:path'
 import { CARD_COLORS } from '../domain/colors'
 import { CsvError, readCsv, writeCsv } from '../domain/csv'
 import { SUPPORTED_LANGUAGES } from '../domain/language'
+import { REJECTION_REASONS } from '../domain/rejection'
 import { STAGES } from '../domain/stages'
 import {
   COLUMNS,
@@ -34,6 +35,7 @@ export function transferLabels(language: Language): TransferLabels {
     columns: names(COLUMNS, 'transfer.columns'),
     stages: names(STAGES, 'stages'),
     colors: names(CARD_COLORS, 'colors'),
+    reasons: names(REJECTION_REASONS, 'rejection.reasons'),
     periods: names(SALARY_PERIODS, 'fields.periods'),
     workFormats: names(WORK_FORMATS, 'fields.workFormats'),
     channels: names(SOURCE_CHANNELS, 'fields.channels'),

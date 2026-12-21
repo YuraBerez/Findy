@@ -43,6 +43,7 @@ import type { ImageSharer } from './image'
 import {
   HiddenStageError,
   NotFoundError,
+  NotRejectedError,
   OnlyStageChangeError,
   SiteLimitError,
   type Repository,
@@ -303,7 +304,8 @@ function toPayload(error: unknown): IpcErrorPayload {
   if (
     error instanceof HiddenStageError ||
     error instanceof SiteLimitError ||
-    error instanceof OnlyStageChangeError
+    error instanceof OnlyStageChangeError ||
+    error instanceof NotRejectedError
   ) {
     return { code: 'VALIDATION', message: error.message }
   }

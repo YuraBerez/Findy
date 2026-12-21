@@ -84,6 +84,7 @@ describe('next step in the repository', () => {
         url: null,
         stage: 'applied',
         color: null,
+        rejectionReason: null,
         fields: EMPTY_FIELDS,
         nextStep: { ...step, time: null },
         createdAt: '2026-10-01T08:00:00.000Z',
