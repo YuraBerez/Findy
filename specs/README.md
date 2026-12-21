@@ -66,3 +66,4 @@ Rules:
 | 025 | [Card colours through the AI assistant](025-mcp-card-colors/spec.md) | Implemented (0.9.0) |
 | 026 | [Polish language](026-polish/spec.md) | Implemented (0.9.0) |
 | 027 | [Polish documentation and website](027-polish-docs/spec.md) | Implemented (0.9.0) |
+| 028 | [Rejection reason](028-rejection-reason/spec.md) | Approved |
