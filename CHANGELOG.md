@@ -3,6 +3,19 @@
 All notable changes to Findy. Versions follow [SemVer](https://semver.org/);
 pre-1.0 releases can change behaviour between minor versions.
 
+## [0.10.0] - 2026-12-21
+
+### Rejection reason
+- When you move an application to **Rejected**, Findy asks why: rejected by the company, no response, you declined, or other. You can skip the question.
+- The reason shows as a label on the card. You can change it in the application details. A move out of Rejected removes it.
+- The **Rejected** column has a filter by reason.
+- **Analytics** shows your rejections by reason, by the stage before the rejection, and over time.
+- CSV export and import have a new **Rejection reason** column, after **Stage**.
+- Your AI assistant can see and set the reason. Update the skill to use it.
+
+### Fixes
+- **Analytics** has one scroll again: the window and the toolbar no longer scroll with it, and tables (**Show as table**) do not scroll inside the page.
+
 ## [0.9.0] - 2026-11-28
 
 ### Polish
