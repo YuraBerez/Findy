@@ -254,7 +254,9 @@
       "period": "Okres",
       "applications": "Aplikacje",
       "stage": "Etap",
-      "share": "Udział"
+      "share": "Udział",
+      "reason": "Powód",
+      "rejections": "Odmowy"
     },
     "period": {
       "label": "Okres",
@@ -284,6 +286,19 @@
       "close": "Zamknij",
       "copied": "Obraz skopiowany",
       "saved": "Obraz zapisany"
+    },
+    "rejections": {
+      "reasonsTitle": "Odmowy według powodu",
+      "hint": "Aplikacje, które są teraz w „Odmowa” i trafiły tam w tym okresie.",
+      "stagesTitle": "Gdzie zdarzają się odmowy",
+      "stagesHint": "Etap tuż przed odmową.",
+      "chartTitle": "Odmowy w czasie",
+      "legend": "Pokazane powody",
+      "item": "{{reason}}: {{count}}",
+      "value": "{{date}}: {{list}}",
+      "none": "{{date}}: brak odmów",
+      "empty": "Brak odmów w tym okresie.",
+      "total": "Razem"
     }
   },
   "updates": {
@@ -314,6 +329,7 @@
       "company": "Firma",
       "url": "Link",
       "stage": "Etap",
+      "rejectionReason": "Powód odmowy",
       "color": "Kolor",
       "createdAt": "Utworzono",
       "inStageSince": "Na etapie od",
@@ -568,5 +584,20 @@
     "chromium": "Pobierz dla Chrome, Edge i innych",
     "firefox": "Pobierz dla Firefoksa",
     "guide": "Jak zainstalować"
+  },
+  "rejection": {
+    "reasons": {
+      "company": "Odrzucone przez firmę",
+      "no_response": "Brak odpowiedzi",
+      "declined": "Odmowa z mojej strony",
+      "other": "Inne"
+    },
+    "none": "Bez powodu",
+    "dialogTitle": "Dlaczego odmowa?",
+    "dialogText": "{{title}} w {{company}}. Powód można zmienić później w szczegółach.",
+    "choices": "Powód odmowy",
+    "field": "Powód odmowy",
+    "filter": "Pokaż w „Odmowa”",
+    "filterAll": "Wszystkie powody"
   }
 }

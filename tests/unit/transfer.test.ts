@@ -18,6 +18,7 @@ const labelsOf = (locale: typeof en): TransferLabels => ({
   columns: locale.transfer.columns,
   stages: locale.stages,
   colors: locale.colors,
+  reasons: locale.rejection.reasons,
   periods: locale.fields.periods,
   workFormats: locale.fields.workFormats,
   channels: locale.fields.channels,
@@ -39,6 +40,7 @@ function app(fields: Partial<Application> & Pick<Application, 'title'>): Applica
     color: null,
     ...EMPTY_FIELDS,
     nextStep: null,
+    rejectionReason: null,
     stageHistory: [{ stage, at: '2026-11-01T08:00:00.000Z' }],
     notes: [],
     createdAt: '2026-11-01T08:00:00.000Z',
@@ -101,7 +103,7 @@ describe('exportTable (FR-003…FR-006)', () => {
         },
       ],
     }),
-    app({ title: 'Hidden', stage: 'rejected' }),
+    app({ title: 'Hidden', stage: 'rejected', rejectionReason: 'no_response' }),
   ]
   board[0]!.order = 1
 
@@ -112,6 +114,7 @@ describe('exportTable (FR-003…FR-006)', () => {
       'Company',
       'Link',
       'Stage',
+      'Rejection reason',
       'Colour',
       'Created',
       'In stage since',
@@ -135,6 +138,7 @@ describe('exportTable (FR-003…FR-006)', () => {
       'Globex',
       'https://globex.com/1',
       'HR interview',
+      '',
       'Green',
       '2026-11-01T10:00:00+02:00',
       '2026-11-05T11:00:00+02:00',
@@ -142,13 +146,15 @@ describe('exportTable (FR-003…FR-006)', () => {
       '[2026-11-06T12:00:00+02:00]\nCall on Friday\n\n[2026-11-02T12:00:00+02:00]\nSent CV\nwith letter',
       ...Array(11).fill(''),
     ])
-    expect(rows[1]!.slice(2, 5)).toEqual(['', 'HR interview', ''])
+    expect(rows[1]!.slice(2, 6)).toEqual(['', 'HR interview', '', ''])
+    // Spec 028 FR-040
+    expect(rows[2]!.slice(3, 5)).toEqual(['Rejected', 'No response'])
   })
 
   it('uses the active language (D-4)', () => {
     const [header, row] = exportTable([board[1]!], UK, kyiv)
     expect(header![0]).toBe('Назва')
-    expect(row!.slice(3, 5)).toEqual([uk.stages.hr_interview, 'Зелений'])
+    expect(row!.slice(3, 6)).toEqual([uk.stages.hr_interview, '', 'Зелений'])
   })
 })
 
@@ -166,6 +172,7 @@ describe('planImport (FR-012…FR-016)', () => {
         url: null,
         stage: 'hr_interview',
         color: null,
+        rejectionReason: null,
         fields: EMPTY_FIELDS,
         nextStep: null,
         createdAt: NOW,
@@ -174,6 +181,29 @@ describe('planImport (FR-012…FR-016)', () => {
       },
       expect.objectContaining({ title: 'QA' }),
     ])
+  })
+
+  it('reads the rejection reason in every language and as an id (spec 028 FR-041)', () => {
+    const result = plan(
+      'Title,Company,Stage,Rejection reason\r\n' +
+        'a,x,Rejected,no response\r\nb,x,Відмова,Відмова з мого боку\r\nc,x,rejected,COMPANY\r\n' +
+        'd,x,rejected,\r\ne,x,Offer,Other',
+    )
+    expect(result.errors).toEqual([])
+    expect(result.items.map((item) => item.rejectionReason)).toEqual([
+      'no_response',
+      'declined',
+      'company',
+      null,
+      // A reason outside Rejected is ignored
+      null,
+    ])
+  })
+
+  it('skips a row with an unknown rejection reason (spec 028 FR-041)', () => {
+    const result = plan('Title,Company,Stage,Rejection reason\r\na,x,Rejected,ghosted')
+    expect(result.items).toEqual([])
+    expect(result.errors).toEqual([{ row: 2, field: 'rejectionReason', problem: 'invalid' }])
   })
 
   it('matches headers without case and spaces, in Ukrainian too, and ignores others', () => {
@@ -416,7 +446,12 @@ describe('round trip (FR-019, SC-001)', () => {
       source: { kind: 'custom', name: 'Acme careers' },
       salary: { min: null, max: 10, currency: 'UAH', period: 'month' },
     }),
-    app({ title: 'Plain', stage: 'rejected', source: { kind: 'site', id: 'djinni' } }),
+    app({
+      title: 'Plain',
+      stage: 'rejected',
+      rejectionReason: 'declined',
+      source: { kind: 'site', id: 'djinni' },
+    }),
   ]
 
   for (const [name, labels] of [
@@ -435,6 +470,7 @@ describe('round trip (FR-019, SC-001)', () => {
             url,
             stage,
             color,
+            rejectionReason: rest.rejectionReason,
             fields: {
               salary: rest.salary,
               workFormat: rest.workFormat,

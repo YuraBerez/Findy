@@ -223,6 +223,25 @@ describe('card colours (spec 007 FR-001, FR-009)', () => {
     expect(ApplicationPatchSchema.parse({ color: null })).toEqual({ color: null })
   })
 
+  it('spec 028: a rejection reason in the patch and with a move to Rejected only', () => {
+    expect(ApplicationPatchSchema.parse({ rejectionReason: null })).toEqual({
+      rejectionReason: null,
+    })
+    expect(ApplicationPatchSchema.safeParse({ rejectionReason: 'none' }).success).toBe(false)
+    expect(
+      MoveTargetSchema.parse({ stage: 'rejected', index: 0, rejectionReason: 'declined' }),
+    ).toEqual({ stage: 'rejected', index: 0, rejectionReason: 'declined' })
+    expect(
+      MoveTargetSchema.safeParse({ stage: 'applied', index: 0, rejectionReason: 'declined' })
+        .success,
+    ).toBe(false)
+    expect(MoveTargetSchema.parse({ stage: 'applied', index: 0, rejectionReason: null })).toEqual({
+      stage: 'applied',
+      index: 0,
+      rejectionReason: null,
+    })
+  })
+
   it('isCardColor checks the palette', () => {
     expect(isCardColor('grey')).toBe(true)
     expect(isCardColor('gray')).toBe(false)

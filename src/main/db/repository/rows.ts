@@ -11,6 +11,7 @@ import {
   type Salary,
 } from '../../../domain/fields'
 import { isNextStep, type NextStep } from '../../../domain/nextStep'
+import { isRejectionReason, type RejectionReason } from '../../../domain/rejection'
 import { isKnownSiteId } from '../../../domain/sites'
 import type { StageId } from '../../../domain/stages'
 import type { Note } from '../../../domain/types'
@@ -40,6 +41,8 @@ export interface ApplicationRow {
   next_step_text: string | null
   next_step_date: string | null
   next_step_time: string | null
+  // Spec 028 (schema v6)
+  rejection_reason: string | null
 }
 
 /** The spec 014 columns, in the order of `fieldValues` */
@@ -64,6 +67,11 @@ export function toNextStep(row: ApplicationRow): NextStep | null {
   if (row.next_step_text === null || row.next_step_date === null) return null
   const step = { text: row.next_step_text, date: row.next_step_date, time: row.next_step_time }
   return isNextStep(step) ? step : null
+}
+
+/** Database.md v6: a value that this version does not know reads as no reason */
+export function toRejectionReason(row: ApplicationRow): RejectionReason | null {
+  return isRejectionReason(row.rejection_reason) ? row.rejection_reason : null
 }
 
 export function stepValues(step: NextStep | null): (string | null)[] {

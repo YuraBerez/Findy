@@ -37,8 +37,19 @@ export class OfferDialogScreen extends BaseComponent {
     await expect(this.dialog).toHaveCount(0)
   }
 
+  /**
+   * After a mouse drag, dnd-kit swallows clicks for a moment (its guard against the click
+   * that ends a drag), and the dialog opens faster than a person clicks; so try again
+   * until the question is gone.
+   */
   async answer(answer: Answer): Promise<void> {
-    await this.dialog.getByRole('button', { name: answer, exact: true }).click()
+    const button = this.dialog.getByRole('button', { name: answer, exact: true })
+    const question = this.dialog.getByRole('heading', { name: 'Congratulations on your offer!' })
+    await expect(button).toBeVisible()
+    await expect(async () => {
+      if ((await question.count()) > 0) await button.click()
+      await expect(question).toHaveCount(0, { timeout: 500 })
+    }).toPass()
   }
 
   /** US-1.4, D-7: the close button closes without an answer */

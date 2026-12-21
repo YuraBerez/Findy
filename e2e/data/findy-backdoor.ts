@@ -9,6 +9,7 @@ import type {
   McpConnection,
   NewApplication,
   NextStepChange,
+  RejectionReason,
   StageId,
   Theme,
 } from '../../src/shared/ipc'
@@ -22,6 +23,8 @@ export interface SeedApplication {
   fields?: ApplicationFieldChanges
   /** Spec 015 */
   nextStep?: NextStepChange['nextStep']
+  /** Spec 028: with `stage: 'rejected'` */
+  rejectionReason?: RejectionReason
 }
 
 /** Spec 015: a system notification that main showed */
@@ -238,7 +241,7 @@ export class FindyBackdoor {
   async seed(items: SeedApplication[]): Promise<void> {
     await this.page.evaluate(async (list) => {
       for (const item of [...list].reverse()) {
-        await window.findy.createApplication({
+        const state = await window.findy.createApplication({
           title: item.title,
           company: item.company ?? 'Acme',
           url: item.url ?? null,
@@ -246,6 +249,15 @@ export class FindyBackdoor {
           ...item.fields,
           nextStep: item.nextStep,
         })
+        if (item.rejectionReason) {
+          // New cards go on top of their column
+          const created = state.applications.find(
+            (application) => application.stage === item.stage && application.order === 0,
+          )!
+          await window.findy.updateApplication(created.id, {
+            rejectionReason: item.rejectionReason,
+          })
+        }
       }
     }, items)
   }

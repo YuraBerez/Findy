@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { CardColor } from '@domain/colors'
+import type { ReasonFilter } from '@domain/rejection'
 import type { StageId } from '@domain/stages'
 import type { Application } from '@shared/ipc'
 import type { MoveTarget } from './useBoardDnd'
@@ -24,6 +25,9 @@ export interface BoardActions {
   staleDays(application: Application): number | null
   /** Spec 015 FR-020, FR-023: the clock of the step marks */
   now: Date
+  /** Spec 028 FR-030: the reason filter of the Rejected column */
+  reasonFilter: ReasonFilter
+  setReasonFilter(filter: ReasonFilter): void
   /** Card to focus after it moved (it remounts in its new column) */
   focusId: string | null
   clearFocus(): void

@@ -26,6 +26,7 @@ export function exportTable(
     application.company,
     application.url ?? '',
     labels.stages[application.stage],
+    application.rejectionReason ? labels.reasons[application.rejectionReason] : '',
     application.color ? labels.colors[application.color] : '',
     date(application.createdAt),
     date(enteredStageAt(application)),

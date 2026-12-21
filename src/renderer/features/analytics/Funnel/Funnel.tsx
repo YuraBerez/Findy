@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { FunnelStep } from '@domain/analytics'
+import { ShareBars } from '@ui'
 import { formatShare } from '../../../format'
 import { ChartCard } from '../ChartCard'
 import styles from './Funnel.module.css'
@@ -27,25 +28,16 @@ export function Funnel({ steps, rejected }: Props) {
       }}
     >
       <p className={styles.hint}>{t('analytics.funnel.hint')}</p>
-      <ol className={styles.steps}>
-        {steps.map((step) => (
-          <li key={step.stage} className={styles.step}>
-            <span className={styles.name}>{t(`stages.${step.stage}`)}</span>
-            <span className={styles.track} aria-hidden="true">
-              <span
-                className={styles.bar}
-                style={{
-                  width: `${step.share * 100}%`,
-                  background: `var(--chart-${step.stage})`,
-                }}
-              />
-            </span>
-            <span className={styles.value}>
-              {step.count} <span className={styles.share}>({share(step.share)})</span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      <ShareBars
+        items={steps.map((step) => ({
+          key: step.stage,
+          label: t(`stages.${step.stage}`),
+          color: `var(--chart-${step.stage})`,
+          count: step.count,
+          share: step.share,
+          shareText: share(step.share),
+        }))}
+      />
       <p className={styles.rejected}>{t('analytics.funnel.rejected', { count: rejected })}</p>
     </ChartCard>
   )

@@ -112,6 +112,18 @@ next_step_time TEXT CHECK (next_step_time IS NULL OR next_step_time GLOB '[0-2][
 Text and date are set together, and a time needs a date. Main checks this before the
 write; a row that breaks it reads as no step.
 
+Version 6 (`006-rejection-reason`, spec 028) adds the rejection reason; rows from
+version 5 get `NULL` (no reason):
+
+```sql
+rejection_reason TEXT CHECK (rejection_reason IS NULL OR (stage = 'rejected'
+  AND rejection_reason IN ('company','no_response','declined','other')))
+```
+
+Only an application in Rejected has a reason, so every write that changes `stage` away
+from `rejected` also writes `NULL` (plan 028 D-2). A value that this version does not
+know reads as no reason.
+
 Column ↔ entity mapping is in [data-model.md](../data-model.md)
 (`position` ↔ `order`, snake_case ↔ camelCase).
 

@@ -17,11 +17,14 @@ import {
   CardColorSchema,
   IdSchema,
   LIMITS,
+  MoveTargetSchema,
   NextStepSchema,
   NoteTextSchema,
+  RejectionReasonSchema,
   StageSchema,
   UrlSchema,
 } from '../../domain/schema'
+import { REJECTION_REASONS, type RejectionReason } from '../../domain/rejection'
 import { matchesQuery } from '../../domain/search'
 import { STAGES, type StageId } from '../../domain/stages'
 import { enteredStageAt } from '../../domain/time'
@@ -38,6 +41,21 @@ export const STAGE_NAMES: Record<StageId, string> = {
   offered: 'Offer',
   rejected: 'Rejected',
 }
+
+/** Spec 028: English names of the rejection reasons for the model */
+export const REASON_NAMES: Record<RejectionReason, string> = {
+  company: 'Rejected by the company',
+  no_response: 'No response',
+  declined: 'The user declined',
+  other: 'Other',
+}
+
+/** Spec 028 FR-043 */
+const ReasonInput = RejectionReasonSchema.optional().describe(
+  'Why the application was rejected; only for an application in the stage "rejected". One of: ' +
+    REJECTION_REASONS.map((id) => `${id} (${REASON_NAMES[id]})`).join(', ') +
+    '. null removes it.',
+)
 
 /** Spec 014: English names of the sources that are not a job site */
 export const CHANNEL_NAMES: Record<SourceChannel, string> = {
@@ -147,6 +165,8 @@ function summary(application: Application) {
     nextStep: application.nextStep,
     // Spec 025 FR-003
     color: application.color,
+    // Spec 028 FR-043
+    rejectionReason: application.rejectionReason,
     notes: application.notes.length,
     createdAt: application.createdAt,
     updatedAt: application.updatedAt,
@@ -269,10 +289,16 @@ export function createTools(repository: Repository): ToolDefinition[] {
       title: 'Update a job application',
       description:
         'Changes the title, the company, the vacancy link, the salary, the work format, the location, ' +
-        'the source, the contact, the next step or the card colour. Only the given fields change; ' +
+        'the source, the contact, the next step, the card colour or the rejection reason. ' +
+        'Only the given fields change; ' +
         'null clears a field. ' +
         'Use move_application to change the stage.',
-      inputSchema: { id: IdSchema, ...ApplicationPatchSchema.shape, ...fieldsInput },
+      inputSchema: {
+        id: IdSchema,
+        ...ApplicationPatchSchema.shape,
+        ...fieldsInput,
+        rejectionReason: ReasonInput,
+      },
       annotations: { idempotentHint: true },
       run: ({ id, source, ...patch }) => ({
         application: details(
@@ -284,11 +310,22 @@ export function createTools(repository: Repository): ToolDefinition[] {
       name: 'move_application',
       title: 'Move a job application to a stage',
       description:
-        'Moves the application to the top of another stage and records the change in its history.',
-      inputSchema: { id: IdSchema, stage: StageSchema.describe(`One of: ${stageList}`) },
+        'Moves the application to the top of another stage and records the change in its history. ' +
+        'A move out of "rejected" removes the rejection reason.',
+      inputSchema: {
+        id: IdSchema,
+        stage: StageSchema.describe(`One of: ${stageList}`),
+        rejectionReason: ReasonInput,
+      },
       annotations: { idempotentHint: true },
-      run: ({ id, stage }) => ({
-        application: details(repository.moveApplication(id, { stage, index: 0 })),
+      run: ({ id, stage, rejectionReason }) => ({
+        application: details(
+          // The same rule as the IPC call: a reason only with the stage "rejected"
+          repository.moveApplication(
+            id,
+            MoveTargetSchema.parse({ stage, index: 0, rejectionReason }),
+          ),
+        ),
       }),
     }),
     define({

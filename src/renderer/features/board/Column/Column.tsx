@@ -3,6 +3,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useTranslation } from 'react-i18next'
 import type { Application, StageId } from '@shared/ipc'
 import { EyeOffIcon, IconButton } from '@ui'
+import { ReasonFilter } from '../../rejection'
 import { useBoardActions } from '../BoardActions'
 import { SortableCard } from '../Card'
 import { COLUMN_PREFIX } from '../dnd'
@@ -49,6 +50,10 @@ export function Column({ stage, applications }: Props) {
           {applications.length}
         </span>
       </header>
+      {/* Spec 028 FR-030 */}
+      {stage === 'rejected' && (
+        <ReasonFilter value={board.reasonFilter} onChange={board.setReasonFilter} />
+      )}
       <SortableContext
         id={stage}
         items={applications.map((application) => application.id)}

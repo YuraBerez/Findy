@@ -246,7 +246,9 @@
       "period": "Period",
       "applications": "Applications",
       "stage": "Stage",
-      "share": "Share"
+      "share": "Share",
+      "reason": "Reason",
+      "rejections": "Rejections"
     },
     "period": {
       "label": "Period",
@@ -276,6 +278,19 @@
       "close": "Close",
       "copied": "Image copied",
       "saved": "Image saved"
+    },
+    "rejections": {
+      "reasonsTitle": "Rejections by reason",
+      "hint": "Applications that are now in Rejected and were moved there in this period.",
+      "stagesTitle": "Where rejections happen",
+      "stagesHint": "The stage just before the rejection.",
+      "chartTitle": "Rejections over time",
+      "legend": "Reasons shown",
+      "item": "{{reason}}: {{count}}",
+      "value": "{{date}}: {{list}}",
+      "none": "{{date}}: no rejections",
+      "empty": "No rejections in this period.",
+      "total": "Total"
     }
   },
   "updates": {
@@ -306,6 +321,7 @@
       "company": "Company",
       "url": "Link",
       "stage": "Stage",
+      "rejectionReason": "Rejection reason",
       "color": "Colour",
       "createdAt": "Created",
       "inStageSince": "In stage since",
@@ -540,5 +556,20 @@
     "chromium": "Download for Chrome, Edge and others",
     "firefox": "Download for Firefox",
     "guide": "How to install"
+  },
+  "rejection": {
+    "reasons": {
+      "company": "Rejected by the company",
+      "no_response": "No response",
+      "declined": "I declined",
+      "other": "Other"
+    },
+    "none": "No reason",
+    "dialogTitle": "Why was it rejected?",
+    "dialogText": "{{title}} at {{company}}. You can change the reason later in the details.",
+    "choices": "Rejection reason",
+    "field": "Rejection reason",
+    "filter": "Show in Rejected",
+    "filterAll": "All reasons"
   }
 }

@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { HiddenStageError, NotFoundError, type Repository } from '../../src/main/db/repository'
+import {
+  HiddenStageError,
+  NotFoundError,
+  NotRejectedError,
+  type Repository,
+} from '../../src/main/db/repository'
 import {
   CHANNEL_NAMES,
   createTools,
   McpAccessDisabledError,
+  REASON_NAMES,
   STAGE_NAMES,
   type ToolDefinition,
 } from '../../src/main/mcp/tools'
@@ -325,5 +331,47 @@ describe('next step in the MCP tools (spec 015 FR-054)', () => {
         nextStep: { text: 'HR call', date: 'Tuesday' },
       }),
     ).toThrow()
+  })
+})
+
+describe('rejection reason in the MCP tools (spec 028 FR-043)', () => {
+  beforeEach(() => {
+    repo.setMcpEnabled(true)
+  })
+
+  const add = () =>
+    (call('add_application', { title: 'Dev', company: 'Acme' }) as { application: { id: string } })
+      .application.id
+
+  it('sets it with a move, returns it, changes it and clears it on a move out', () => {
+    const id = add()
+    expect(
+      call('move_application', { id, stage: 'rejected', rejectionReason: 'no_response' }),
+    ).toMatchObject({ application: { stage: 'rejected', rejectionReason: 'no_response' } })
+    expect(call('list_applications', { stage: 'rejected' })).toMatchObject({
+      applications: [{ id, rejectionReason: 'no_response' }],
+    })
+    expect(call('update_application', { id, rejectionReason: 'declined' })).toMatchObject({
+      application: { rejectionReason: 'declined' },
+    })
+    expect(call('move_application', { id, stage: 'applied' })).toMatchObject({
+      application: { rejectionReason: null },
+    })
+  })
+
+  it('refuses a reason outside Rejected with a clear error', () => {
+    const id = add()
+    expect(() => call('update_application', { id, rejectionReason: 'company' })).toThrow(
+      NotRejectedError,
+    )
+    expect(() =>
+      call('move_application', { id, stage: 'offered', rejectionReason: 'company' }),
+    ).toThrow(/rejected/)
+  })
+
+  it('names every reason for the model', () => {
+    const { inputSchema } = tools.get('move_application')!
+    const text = (inputSchema.rejectionReason as z.ZodType).description!
+    for (const [id, name] of Object.entries(REASON_NAMES)) expect(text).toContain(`${id} (${name})`)
   })
 })

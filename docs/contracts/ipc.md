@@ -32,6 +32,8 @@ interface FindyApi {
   updateApplication(id: string, patch: {
     title?: string; company?: string; url?: string | null;
     color?: CardColor | null;                          // spec 025: missing keeps, null clears
+    rejectionReason?: RejectionReason | null;          // spec 028: missing keeps, null clears;
+                                                       // a value when not in Rejected: VALIDATION
   } & ApplicationFields): Promise<AppState>;
   completeNextStep(id: string,                          // spec 015 FR-012: clears the step and adds
     language: 'en' | 'uk'): Promise<AppState>;           // the "Done" note; NOT_FOUND: no step
@@ -39,7 +41,9 @@ interface FindyApi {
     { status: 'saved' } | { status: 'cancelled' }>;      // STORAGE: write failed
   setApplicationColor(id: string,                       // spec 007: the card menu; only the colour
     color: CardColor | null): Promise<AppState>;
-  moveApplication(id: string, to: { stage: StageId; index: number }): Promise<AppState>;
+  moveApplication(id: string, to: { stage: StageId; index: number;
+    rejectionReason?: RejectionReason | null }        // spec 028: only with stage 'rejected'; a move
+  ): Promise<AppState>;                                // out of Rejected clears the reason
   deleteApplication(id: string): Promise<AppState>;
   deleteStageChange(id: string,                         // spec 021: the entry at `index` of stageHistory,
     entry: { index: number; stage: StageId; at: string }  // only if its stage and time match; NOT_FOUND if not,

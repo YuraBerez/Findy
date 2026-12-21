@@ -58,6 +58,9 @@ fails; tell the user and ask which stage to use.
 - `color`: the colour of the card on the board, one of `red`, `orange`, `yellow`, `green`,
   `blue`, `purple` or `grey`; `null` removes it. Colours have no fixed meaning: the user
   decides what each one marks. Set a colour only when the user asks.
+- `rejectionReason`: only for an application in `rejected`: `company` (the company said
+  no), `no_response` (no answer), `declined` (the user said no) or `other`; `null` removes
+  it. A move out of `rejected` removes it. Set it when the user tells you why.
 - Read only: `stage`, `stageName`, `inStageSince` (when it entered its stage), notes,
   stage history, `createdAt`, `updatedAt`.
 
@@ -94,6 +97,7 @@ change the stage.
 ### move_application
 
 Moves an application by `id` to the top of `stage` and records the change in its history.
+With `stage: "rejected"`, also give `rejectionReason` when the user said why.
 
 ### add_note
 

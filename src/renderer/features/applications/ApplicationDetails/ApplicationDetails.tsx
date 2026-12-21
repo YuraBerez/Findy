@@ -5,6 +5,7 @@ import type { CardColor } from '@domain/colors'
 import { fieldsFormValuesOf, type ApplicationFields, type Currency } from '@domain/fields'
 import type { CustomSite } from '@domain/sites'
 import type { NextStep } from '@domain/nextStep'
+import type { RejectionReason } from '@domain/rejection'
 import { visibleStages } from '@domain/stages'
 import type { Application, StageId } from '@shared/ipc'
 import { Badge, Button, ColorPicker, ConfirmDialog, Dialog, ExternalLinkIcon, Section } from '@ui'
@@ -12,6 +13,7 @@ import { formatDateTime } from '../../../format'
 import { useColorOptions } from '../../colors'
 import { NextStepSection } from '../../nextStep'
 import { NotesPanel, type NoteActions } from '../../notes'
+import { RejectionReasonField } from '../../rejection'
 import { ApplicationExtraFields } from '../ApplicationExtraFields'
 import { ApplicationFields as MainFields } from '../ApplicationFields'
 import { StageHistory } from '../StageHistory'
@@ -28,6 +30,8 @@ interface Props {
   onOpenLink(url: string): void
   /** Spec 007 FR-007: saved at once, not with "Save changes" */
   onColorChange(color: CardColor | null): void
+  /** Spec 028 FR-007: saved at once, only shown in Rejected */
+  onRejectionReasonChange(reason: RejectionReason | null): void
   /** Spec 021: deletes the stage history entry at this index (oldest first) */
   onDeleteStageChange(index: number): Promise<boolean>
   notes: NoteActions
@@ -56,6 +60,7 @@ export function ApplicationDetails({
   onDelete,
   onOpenLink,
   onColorChange,
+  onRejectionReasonChange,
   onDeleteStageChange,
   notes,
   hiddenStages,
@@ -115,6 +120,16 @@ export function ApplicationDetails({
         </Button>
       }
     >
+      {/* Spec 028 US-2: only an application in Rejected has a reason (FR-001) */}
+      {stage === 'rejected' && (
+        <Section title={t('rejection.field')}>
+          <RejectionReasonField
+            value={application.rejectionReason}
+            onChange={onRejectionReasonChange}
+          />
+        </Section>
+      )}
+
       <NextStepSection
         step={application.nextStep}
         now={nextStep.now}

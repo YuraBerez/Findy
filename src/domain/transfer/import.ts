@@ -12,6 +12,7 @@ import {
 } from '../fields'
 import { isHttpUrl, LIMITS } from '../limits'
 import { parseStepDateText, stepTextProblem, type NextStep } from '../nextStep'
+import { REJECTED_STAGE, REJECTION_REASONS, type RejectionReason } from '../rejection'
 import { firstVisibleStage, STAGES, type StageId } from '../stages'
 import type { Application, StageChange } from '../types'
 import { COLUMNS, normalizeName, type Column, type TransferLabels } from './columns'
@@ -39,6 +40,8 @@ export interface ImportedApplication {
   url: string | null
   stage: StageId
   color: CardColor | null
+  /** Spec 028: only for Rejected */
+  rejectionReason: RejectionReason | null
   /** Spec 014 */
   fields: ApplicationFields
   /** Spec 015 */
@@ -209,6 +212,7 @@ export function planImport(rows: string[][], context: ImportContext): ImportPlan
   if (data.length > IMPORT_LIMITS.rows) return fatalPlan({ reason: 'tooManyRows' })
 
   const stageOf = lookup(STAGES, (labels) => labels.stages, context.labels)
+  const reasonOf = lookup(REJECTION_REASONS, (labels) => labels.reasons, context.labels)
   const colorOf = lookup(CARD_COLORS, (labels) => labels.colors, context.labels)
   const periodOf = lookup(SALARY_PERIODS, (labels) => labels.periods, context.labels)
   const workFormatOf = lookup(WORK_FORMATS, (labels) => labels.workFormats, context.labels)
@@ -243,6 +247,11 @@ export function planImport(rows: string[][], context: ImportContext): ImportPlan
       ? stageOf.get(normalizeName(stageText))
       : firstVisibleStage(context.hiddenStages)
     if (!stage) fail('stage', 'invalid')
+
+    // Spec 028 FR-041: names of every language or ids; kept only for Rejected
+    const reasonText = cell('rejectionReason')
+    const reason = reasonText.trim() ? reasonOf.get(normalizeName(reasonText)) : null
+    if (reason === undefined) fail('rejectionReason', 'invalid')
 
     const colorText = cell('color')
     const color = colorText.trim() ? colorOf.get(normalizeName(colorText)) : null
@@ -301,6 +310,7 @@ export function planImport(rows: string[][], context: ImportContext): ImportPlan
       ...item,
       stage,
       color,
+      rejectionReason: stage === REJECTED_STAGE ? (reason ?? null) : null,
       fields,
       nextStep,
       createdAt,

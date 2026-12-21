@@ -101,3 +101,15 @@
   flex-shrink: 0;
   color: var(--danger);
 }
+
+/* Spec 028: the rejection reason; a long name is cut, the full text stays in the name */
+.reason {
+  margin: 6px 0 0;
+}
+
+.reason > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}

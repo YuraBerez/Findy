@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { lastCurrency } from '@domain/fields'
 import { nextStatusChange } from '@domain/nextStep'
+import type { ReasonFilter } from '@domain/rejection'
 import type { AppState, ImportPreview, Language } from '@shared/ipc'
 import { ConfirmDialog, panelId, tabId } from '@ui'
 import { Analytics } from '../../features/analytics'
@@ -10,6 +11,7 @@ import { Board } from '../../features/board'
 import { ReportIssueButton } from '../../features/feedback'
 import { UpdateDialog, useUpdateCheck } from '../../features/updates'
 import { SettingsDialog } from '../../features/settings'
+import { RejectionDialog } from '../../features/rejection'
 import { Confetti, OfferDialog } from '../../features/support'
 import { useNow } from '../../hooks/useNow'
 import { ImportDialog } from '../../features/transfer'
@@ -24,10 +26,8 @@ import styles from './App.module.css'
 
 export function App({ initialState }: { initialState: AppState }) {
   const { notifyError, notify } = useNotifications()
-  const { state, siteIcons, storageReady, offerAsked, offerCount, actions } = useAppState(
-    initialState,
-    notifyError,
-  )
+  const { state, siteIcons, storageReady, offerAsked, offerCount, reasonAsked, actions } =
+    useAppState(initialState, notifyError)
   const [adding, setAdding] = useState(false)
   const [view, setView] = useState<View>('board')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -41,6 +41,8 @@ export function App({ initialState }: { initialState: AppState }) {
   const [editingSettings, setEditingSettings] = useState(false)
   const [importing, setImporting] = useState<ImportPreview | null>(null)
   const [query, setQuery] = useState('')
+  // Spec 028 FR-032: like the search, not kept after a restart (D-8)
+  const [reasonFilter, setReasonFilter] = useState<ReasonFilter>('all')
   // Spec 010 FR-004, spec 015 FR-023: marks follow the time without a restart
   const now = useNow(
     useCallback(
@@ -77,6 +79,10 @@ export function App({ initialState }: { initialState: AppState }) {
   const count = state.applications.length
   const { staleAfterDays } = state.settings
   const opened = state.applications.find((application) => application.id === openId)
+  // Spec 028 edge cases: no question for a card that left Rejected or was deleted
+  const rejected = state.applications.find(
+    (application) => application.id === reasonAsked && application.stage === 'rejected',
+  )
   // Spec 006: the automatic check runs once the app can read its settings
   const updates = useUpdateCheck(storageReady, actions.checkForUpdates)
   // Edge case: a found update waits until no other dialog is open
@@ -138,6 +144,8 @@ export function App({ initialState }: { initialState: AppState }) {
                 hiddenStages={hiddenStages}
                 onHide={(stage) => actions.setHiddenStages([...hiddenStages, stage])}
                 query={query}
+                reasonFilter={reasonFilter}
+                onReasonFilterChange={setReasonFilter}
                 staleAfterDays={staleAfterDays}
                 now={now}
               />
@@ -242,6 +250,7 @@ export function App({ initialState }: { initialState: AppState }) {
           }}
           onOpenLink={actions.openLink}
           onColorChange={(color) => actions.setApplicationColor(opened.id, color)}
+          onRejectionReasonChange={(reason) => void actions.setRejectionReason(opened.id, reason)}
           onDeleteStageChange={(index) => actions.deleteStageChange(opened, index)}
           hiddenStages={hiddenStages}
           sites={state.sites}
@@ -279,7 +288,19 @@ export function App({ initialState }: { initialState: AppState }) {
           onClose={actions.closeOfferQuestion}
         />
       )}
-      {updates.result && !dialogOpen && !offerAsked && (
+      {rejected && !dialogOpen && !offerAsked && (
+        // Spec 028 FR-002: after the move is saved; waits for other dialogs (plan D-3)
+        <RejectionDialog
+          key={rejected.id}
+          application={rejected}
+          onChoose={(reason) => {
+            actions.closeRejectionQuestion()
+            void actions.setRejectionReason(rejected.id, reason)
+          }}
+          onClose={actions.closeRejectionQuestion}
+        />
+      )}
+      {updates.result && !dialogOpen && !offerAsked && !rejected && (
         <UpdateDialog
           result={updates.result}
           onClose={updates.dismiss}

@@ -2,6 +2,7 @@ import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CardColor } from '@domain/colors'
+import { matchesReason, type ReasonFilter } from '@domain/rejection'
 import { filterApplications, toFullIndex } from '@domain/search'
 import { staleDays } from '@domain/stale'
 import { visibleStages, type StageId } from '@domain/stages'
@@ -28,6 +29,9 @@ interface Props {
   onHide(stage: StageId): void
   /** FR-060: show only the cards that match */
   query: string
+  /** Spec 028 FR-030, FR-031: with the query, filters the Rejected column */
+  reasonFilter: ReasonFilter
+  onReasonFilterChange(filter: ReasonFilter): void
   /** Spec 010: N and the current time (ticks hourly) for the stale marks */
   staleAfterDays: number
   now: Date
@@ -45,6 +49,8 @@ export function Board({
   hiddenStages,
   onHide,
   query,
+  reasonFilter,
+  onReasonFilterChange,
   staleAfterDays,
   now,
 }: Props) {
@@ -56,17 +62,21 @@ export function Board({
   )
   const { channels } = useFieldLabels()
   const shown = useMemo(
-    () => filterApplications(applications, query, channels),
-    [applications, query, channels],
+    () =>
+      filterApplications(applications, query, channels).filter((application) =>
+        matchesReason(application, reasonFilter),
+      ),
+    [applications, query, channels, reasonFilter],
   )
+  const filtered = shown.length !== applications.length
   // Positions in a filtered column become positions in the whole column
   const move = useCallback<MoveHandler>(
     (id, target) =>
       onMove(
         id,
-        query.trim() ? { ...target, index: toFullIndex(applications, shown, id, target) } : target,
+        filtered ? { ...target, index: toFullIndex(applications, shown, id, target) } : target,
       ),
-    [onMove, query, applications, shown],
+    [onMove, filtered, applications, shown],
   )
   const dnd = useBoardDnd(shown, visible, move)
   const actions = useMemo<BoardActions>(
@@ -80,6 +90,8 @@ export function Board({
       visible,
       hide: onHide,
       staleDays: staleOf,
+      reasonFilter,
+      setReasonFilter: onReasonFilterChange,
       focusId: dnd.focusId,
       clearFocus: dnd.clearFocus,
     }),
@@ -95,6 +107,8 @@ export function Board({
       visible,
       onHide,
       staleOf,
+      reasonFilter,
+      onReasonFilterChange,
     ],
   )
 

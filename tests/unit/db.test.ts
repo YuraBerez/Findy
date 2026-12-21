@@ -180,7 +180,7 @@ describe('migration 005: next step (spec 015)', () => {
        VALUES ('a', 'Dev', 'Acme', NULL, 'applied', 0, 'now', 'now', 'Lviv')`,
     ).run()
 
-    migrate(db, () => {})
+    migrate(db, () => {}, MIGRATIONS.slice(0, 5))
 
     expect(getUserVersion(db)).toBe(5)
     expect(
@@ -212,6 +212,39 @@ describe('migration 005: next step (spec 015)', () => {
     expect(
       set("next_step_text = 'Call', next_step_date = '2026-11-26', next_step_time = '15:00'"),
     ).not.toThrow()
+  })
+})
+
+describe('migration 006: rejection reason (spec 028)', () => {
+  it('keeps v5 data; there is no reason (NFR-002)', () => {
+    const db = new Database(':memory:')
+    migrate(db, () => {}, MIGRATIONS.slice(0, 5))
+    db.prepare(
+      `INSERT INTO applications (id, title, company, url, stage, position, created_at, updated_at)
+       VALUES ('a', 'Dev', 'Acme', NULL, 'rejected', 0, 'now', 'now')`,
+    ).run()
+
+    migrate(db, () => {})
+
+    expect(getUserVersion(db)).toBe(6)
+    expect(db.prepare('SELECT stage, rejection_reason FROM applications').get()).toEqual({
+      stage: 'rejected',
+      rejection_reason: null,
+    })
+  })
+
+  it('allows a known reason only in Rejected (plan D-2)', () => {
+    const db = new Database(':memory:')
+    migrate(db, () => {})
+    db.prepare(
+      `INSERT INTO applications (id, title, company, url, stage, position, created_at, updated_at)
+       VALUES ('a', 'Dev', 'Acme', NULL, 'applied', 0, 'now', 'now')`,
+    ).run()
+    const set = (sql: string) => () => db.prepare(`UPDATE applications SET ${sql}`).run()
+    expect(set("rejection_reason = 'company'")).toThrow(/CHECK/)
+    expect(set("stage = 'rejected', rejection_reason = 'ghosted'")).toThrow(/CHECK/)
+    expect(set("stage = 'rejected', rejection_reason = 'no_response'")).not.toThrow()
+    expect(set("stage = 'applied'")).toThrow(/CHECK/)
   })
 })
 

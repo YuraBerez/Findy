@@ -5,6 +5,7 @@ import type { Application } from '../../src/domain/types'
 import {
   HiddenStageError,
   NotFoundError,
+  NotRejectedError,
   OnlyStageChangeError,
   SiteLimitError,
   type Repository,
@@ -209,6 +210,7 @@ describe('application fields (spec 014)', () => {
         url: 'https://djinni.co/jobs/9/',
         stage: 'applied',
         color: null,
+        rejectionReason: null,
         fields: { ...EMPTY_FIELDS, salary, location: 'Lviv' },
         nextStep: null,
         createdAt: '2026-10-01T08:00:00.000Z',
@@ -231,6 +233,7 @@ describe('importApplications (spec 008)', () => {
     url: null,
     stage,
     color: 'blue' as const,
+    rejectionReason: stage === 'rejected' ? ('declined' as const) : null,
     fields: EMPTY_FIELDS,
     nextStep: null,
     createdAt: '2026-10-01T08:00:00.000Z',
@@ -269,6 +272,8 @@ describe('importApplications (spec 008)', () => {
     repo.setHiddenStages(['rejected'])
     repo.importApplications([item('R', 'rejected')])
     expect(column('rejected')).toEqual(['R'])
+    // Spec 028 FR-042
+    expect(repo.listApplications()[0]!.rejectionReason).toBe('declined')
   })
 
   it('adds all or nothing (FR-017)', () => {
@@ -338,6 +343,75 @@ describe('deleteApplication (FR-013)', () => {
 
   it('throws NotFoundError for an unknown id', () => {
     expect(() => repo.deleteApplication('missing')).toThrow(NotFoundError)
+  })
+})
+
+describe('rejection reason (spec 028)', () => {
+  const rejected = (title: string, extra: object = {}) => {
+    const { id } = repo.createApplication(input(title, { stage: 'hr_interview' }))
+    return repo.moveApplication(id, { stage: 'rejected', index: 0, ...extra })
+  }
+
+  it('has no reason by default and after a plain move (FR-001, FR-004)', () => {
+    expect(repo.createApplication(input('A')).rejectionReason).toBeNull()
+    expect(rejected('B').rejectionReason).toBeNull()
+  })
+
+  it('sets, changes and clears it with an update; no history, same position (FR-006, FR-007)', () => {
+    rejected('Other')
+    const app = rejected('Dev')
+    repo.moveApplication(app.id, { stage: 'rejected', index: 1 })
+    const before = repo.getApplication(app.id)
+
+    const set = repo.updateApplication(app.id, { rejectionReason: 'company' })
+    expect(set.rejectionReason).toBe('company')
+    expect(set.stageHistory).toEqual(before.stageHistory)
+    expect(set.order).toBe(1)
+    expect(set.updatedAt > before.updatedAt).toBe(true)
+
+    expect(repo.updateApplication(app.id, { title: 'Dev 2' }).rejectionReason).toBe('company')
+    expect(repo.updateApplication(app.id, { rejectionReason: null }).rejectionReason).toBeNull()
+  })
+
+  it('refuses a reason outside Rejected (FR-043)', () => {
+    const app = repo.createApplication(input('A'))
+    expect(() => repo.updateApplication(app.id, { rejectionReason: 'other' })).toThrow(
+      NotRejectedError,
+    )
+    expect(repo.updateApplication(app.id, { rejectionReason: null }).rejectionReason).toBeNull()
+  })
+
+  it('sets it with a move into Rejected and keeps it on a reorder (FR-043)', () => {
+    rejected('Other')
+    const app = rejected('Dev', { rejectionReason: 'no_response' })
+    expect(app.rejectionReason).toBe('no_response')
+    expect(repo.moveApplication(app.id, { stage: 'rejected', index: 1 }).rejectionReason).toBe(
+      'no_response',
+    )
+    expect(
+      repo.moveApplication(app.id, { stage: 'rejected', index: 0, rejectionReason: 'declined' })
+        .rejectionReason,
+    ).toBe('declined')
+  })
+
+  it('clears it on a move out of Rejected (FR-005)', () => {
+    const app = rejected('Dev', { rejectionReason: 'declined' })
+    expect(repo.moveApplication(app.id, { stage: 'applied', index: 0 }).rejectionReason).toBeNull()
+    expect(repo.moveApplication(app.id, { stage: 'rejected', index: 0 }).rejectionReason).toBeNull()
+  })
+
+  it('clears it when a deleted history entry takes the card out of Rejected (FR-005)', () => {
+    const app = rejected('Dev', { rejectionReason: 'company' })
+    const last = app.stageHistory.length - 1
+    const after = repo.deleteStageChange(app.id, { index: last, ...app.stageHistory[last]! })
+    expect(after).toMatchObject({ stage: 'hr_interview', rejectionReason: null })
+  })
+
+  it('reads an unknown stored value as no reason', () => {
+    const app = rejected('Dev')
+    db.pragma('ignore_check_constraints = ON')
+    db.prepare("UPDATE applications SET rejection_reason = 'ghosted'").run()
+    expect(repo.getApplication(app.id).rejectionReason).toBeNull()
   })
 })
 

@@ -1,6 +1,6 @@
+/* Only sideways: a tall table grows with the page, so there is one vertical scroll */
 .scroll {
-  max-height: 320px;
-  overflow: auto;
+  overflow-x: auto;
 }
 
 .table {
@@ -31,8 +31,6 @@
 }
 
 .table thead th {
-  position: sticky;
-  top: 0;
   background: var(--surface);
   color: var(--fg-muted);
   font-weight: 600;

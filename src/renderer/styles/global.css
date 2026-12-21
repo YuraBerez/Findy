@@ -23,6 +23,12 @@
   --chart-c_level_interview: #c2185b;
   --chart-offered: #2e7d32;
   --chart-rejected: #6b7280;
+  /* Spec 028: rejection reasons */
+  --chart-reason-company: #c62828;
+  --chart-reason-no_response: #b35c00;
+  --chart-reason-declined: #0a66c2;
+  --chart-reason-other: #7b3fbf;
+  --chart-reason-none: #6b7280;
   /* Spec 007: card colours; a card shows a tint of its colour and a border in it */
   --card-red: #d32f2f;
   --card-orange: #e65100;
@@ -66,6 +72,11 @@
     --chart-c_level_interview: #f06292;
     --chart-offered: #66bb6a;
     --chart-rejected: #9aa3b0;
+    --chart-reason-company: #ef5350;
+    --chart-reason-no_response: #f0a14a;
+    --chart-reason-declined: #4a9de8;
+    --chart-reason-other: #b28af0;
+    --chart-reason-none: #9aa3b0;
     --card-red: #ef5350;
     --card-orange: #ff8a3d;
     --card-yellow: #fdd835;

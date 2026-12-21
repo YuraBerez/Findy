@@ -3,6 +3,7 @@ import type { AnalyticsGrouping, AnalyticsPeriod, AnalyticsView } from '../domai
 import type { CardColor } from '../domain/colors'
 import type { ApplicationFields } from '../domain/fields'
 import type { NextStep } from '../domain/nextStep'
+import type { RejectionReason } from '../domain/rejection'
 import type { StageChangeRef } from '../domain/schema'
 import type { StageId } from '../domain/stages'
 import type { ImportFatal, ImportRowError } from '../domain/transfer'
@@ -13,7 +14,7 @@ import type { Application, Language, Note, Settings, StageChange, Theme } from '
 export type { AnalyticsGrouping, AnalyticsPeriod, AnalyticsView, CardColor }
 export type { ImportFatal, ImportRowError }
 export type { VacancyData }
-export type { NextStep, StageChangeRef }
+export type { NextStep, RejectionReason, StageChangeRef }
 export type { CustomSite, KnownSiteId }
 export type { Application, Language, Note, Settings, StageChange, StageId, Theme }
 
@@ -206,6 +207,15 @@ export interface ApplicationChanges extends ApplicationFieldChanges, NextStepCha
   title?: string
   company?: string
   url?: string | null
+  /** Spec 028: only in Rejected; `null` clears it, a missing key keeps it */
+  rejectionReason?: RejectionReason | null
+}
+
+/** Spec 028: a reason only with the stage `rejected`; a move out of Rejected clears it */
+export interface MoveTo {
+  stage: StageId
+  index: number
+  rejectionReason?: RejectionReason | null
 }
 
 export interface FindyApi {
@@ -223,7 +233,7 @@ export interface FindyApi {
   saveNextStepCalendar(id: string): Promise<SaveFileResult>
   /** Spec 015 FR-030 */
   setRemindersEnabled(enabled: boolean): Promise<AppState>
-  moveApplication(id: string, to: { stage: StageId; index: number }): Promise<AppState>
+  moveApplication(id: string, to: MoveTo): Promise<AppState>
   deleteApplication(id: string): Promise<AppState>
   /**
    * Spec 021: deletes the entry at `index` of the stage history if it has this stage and

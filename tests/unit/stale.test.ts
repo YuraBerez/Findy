@@ -21,6 +21,7 @@ const app = (
   color: null,
   ...EMPTY_FIELDS,
   nextStep: null,
+  rejectionReason: null,
   stageHistory: history,
   notes: [],
   createdAt: history[0]!.at,

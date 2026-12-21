@@ -39,6 +39,7 @@ user data. Labels come from locale files (`stages.<id>`).
 | `contactName` | string \| null | yes | Spec 014: trimmed, 1–100 chars |
 | `contactDetails` | string \| null | yes | Spec 014: trimmed, 1–200 chars, free text |
 | `nextStep` | NextStep \| null | yes | Spec 015: replaced as a whole; a change bumps `updatedAt`, adds no `stageHistory` entry and keeps `order`; a move keeps it |
+| `rejectionReason` | RejectionReason \| null | yes | Spec 028: only in `rejected`; a move out clears it; a change bumps `updatedAt`, adds no `stageHistory` entry and keeps `order` |
 | `stageHistory` | StageChange[] | yes | ≥ 1 entry; last entry's `stage` equals `stage` |
 | `notes` | Note[] | yes | may be empty |
 | `createdAt` | timestamp | yes | immutable |
@@ -63,6 +64,15 @@ Spec 007. The order is the palette order (`CARD_COLORS`). Names come from locale
 | `period` | `'month' \| 'year'` | |
 
 At least one of `min` and `max` is set. With no amount, `Application.salary` is `null`.
+
+## RejectionReason (spec 028)
+
+```ts
+type RejectionReason = 'company' | 'no_response' | 'declined' | 'other';
+```
+
+The order is the order of the choices (`REJECTION_REASONS`). Names come from locale files
+(`rejection.reasons.<id>`). Rejection analytics (where and why) is computed, never stored.
 
 ## ApplicationSource (spec 014)
 

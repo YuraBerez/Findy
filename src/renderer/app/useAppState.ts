@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { applyMove } from '@domain/board'
 import { asksAboutOffer, isMoveToOffer } from '@domain/offer'
+import { isMoveToRejected, type RejectionReason } from '@domain/rejection'
 import type { ApplicationFields } from '@domain/fields'
 import type { ValidApplication } from '@domain/forms'
 import type { NextStep } from '@domain/nextStep'
@@ -19,6 +20,7 @@ import {
   type KnownSiteId,
   type Language,
   type McpConnection,
+  type MoveTo,
   type StageId,
   type Theme,
   type UpdateTrigger,
@@ -122,7 +124,10 @@ export function useAppState(initial: AppState, onError: (error: unknown) => void
   // FR-010: one more confetti for each confirmed move to Offer
   const [offerCount, setOfferCount] = useState(0)
 
-  const moveApplication = async (id: string, target: { stage: StageId; index: number }) => {
+  // Spec 028 FR-002: the application whose reason the dialog asks for
+  const [reasonAsked, setReasonAsked] = useState<string | null>(null)
+
+  const moveApplication = async (id: string, target: MoveTo) => {
     const from = state.applications.find((application) => application.id === id)?.stage
     const answered = state.settings.offerQuestionAnswered
     // Optimistic: show the move at once, then take the saved state from main
@@ -134,6 +139,11 @@ export function useAppState(initial: AppState, onError: (error: unknown) => void
     // FR-001: only after main saved the move
     if (moved && from && isMoveToOffer(from, target.stage)) setOfferCount((count) => count + 1)
     if (moved && from && asksAboutOffer(from, target.stage, answered)) setOfferAsked(true)
+    // Spec 028 FR-002, FR-003: only a move into Rejected that main saved; the last one wins
+    if (moved && from && isMoveToRejected(from, target.stage)) setReasonAsked(id)
+    // Edge case: moved out again before the answer; no question for it later
+    else if (moved && target.stage !== 'rejected')
+      setReasonAsked((asked) => (asked === id ? null : asked))
     return moved
   }
 
@@ -143,6 +153,7 @@ export function useAppState(initial: AppState, onError: (error: unknown) => void
     storageReady: state.storage.status === 'ok',
     offerAsked,
     offerCount,
+    reasonAsked,
     actions: {
       createApplication: (application: ValidApplication) =>
         run(() => window.findy.createApplication(application)),
@@ -169,6 +180,12 @@ export function useAppState(initial: AppState, onError: (error: unknown) => void
       /** Spec 015 FR-030 */
       setRemindersEnabled: (enabled: boolean) =>
         run(() => window.findy.setRemindersEnabled(enabled)),
+
+      /** Spec 028 FR-007: set, change or clear (null) the reason of an application in Rejected */
+      setRejectionReason: (id: string, reason: RejectionReason | null) =>
+        run(() => window.findy.updateApplication(id, { rejectionReason: reason })),
+      /** Spec 028 FR-004: the dialog is done, with or without a choice */
+      closeRejectionQuestion: () => setReasonAsked(null),
 
       /** Spec 007 FR-004 */
       setApplicationColor: (id: string, color: CardColor | null) =>

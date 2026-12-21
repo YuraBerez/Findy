@@ -119,6 +119,20 @@ export class ApplicationDetailsScreen extends BaseComponent {
     await this.colors.getByRole('radio', { name }).click()
   }
 
+  /** Spec 028 FR-007: saved at once; only in Rejected */
+  async chooseRejectionReason(option: string): Promise<void> {
+    await this.panel.getByRole('combobox', { name: 'Rejection reason' }).selectOption({
+      label: option,
+    })
+  }
+
+  /** null: the field is not shown (US-2.4) */
+  async verifyRejectionReason(option: string | null): Promise<void> {
+    const field = this.panel.getByRole('combobox', { name: 'Rejection reason' })
+    if (option === null) await expect(field).toHaveCount(0)
+    else await expect(field.getByRole('option', { selected: true })).toHaveText(option)
+  }
+
   async openVacancy(): Promise<void> {
     await this.openVacancyButton.click()
   }
